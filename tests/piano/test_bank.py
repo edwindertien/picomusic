@@ -100,14 +100,14 @@ layers, cov = core.coverage(ins[0]["samples"]); check("coverage(): per key and v
 
 # ---- compiling the C++ helper on other people's machines (a Mac user's 'cstdio file not found') ----
 _saved = core.cxx_candidates
-core.cxx_candidates = lambda: ["/bin/false"] + _saved(); _o = os.path.join(T, "cxx_fallback"); core.compile_cpp([os.path.join(ROOT, "tools", "adpcm_tool.cpp")], _o, what="test"); fb_ok = os.path.exists(_o)
+core.cxx_candidates = lambda: ["/bin/false"] + _saved(); _o = os.path.join(T, "cxx_fallback"); core.compile_cpp([core.ADPCM_SRC], _o, includes=[core.SRC], what="test"); fb_ok = os.path.exists(_o)
 check("compiling: a broken first compiler is skipped and the next one is used", fb_ok)
 core.cxx_candidates = lambda: ["/bin/false"]
-try: core.compile_cpp([os.path.join(ROOT, "tools", "adpcm_tool.cpp")], os.path.join(T, "cxx_fail"), what="tools/adpcm_tool.cpp (the ADPCM encoder)"); msg = ""
+try: core.compile_cpp([core.ADPCM_SRC], os.path.join(T, "cxx_fail"), includes=[core.SRC], what="tools/adpcm_tool.cpp (the ADPCM encoder)"); msg = ""
 except core.BankError as e: msg = str(e)
 check("compiling: when every compiler fails the message names what failed and says what to install (xcode-select --install on macOS, build-essential on Linux, check_setup.py)", "could not compile tools/adpcm_tool.cpp" in msg and "xcode-select --install" in msg and "build-essential" in msg and "check_setup.py" in msg, msg.splitlines()[0][:80] if msg else "no error raised")
 core.cxx_candidates = lambda: []
-try: core.compile_cpp([os.path.join(ROOT, "tools", "adpcm_tool.cpp")], os.path.join(T, "cxx_none"), what="x"); msg2 = ""
+try: core.compile_cpp([core.ADPCM_SRC], os.path.join(T, "cxx_none"), includes=[core.SRC], what="x"); msg2 = ""
 except core.BankError as e: msg2 = str(e)
 check("compiling: no compiler at all is a clear message too", "no C++ compiler found" in msg2 and "xcode-select" in msg2)
 core.cxx_candidates = _saved

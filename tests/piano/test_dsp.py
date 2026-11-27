@@ -7,7 +7,7 @@ OUT_GAIN = float([l for l in open(os.path.join(ROOT, 'src/config.h')) if l.start
 def check(name, cond, detail=""):
     global ok; ok &= bool(cond); print(("PASS " if cond else "FAIL ") + name + (("  " + detail) if detail else ""))
 BANK = json.load(open(f"{ROOT}/tools/.gen/bank.json")); Z = BANK['zones']
-ADPCM_TOOL = '/tmp/adpcm_tool_dsp_test'; subprocess.run(['g++', '-O2', '-std=gnu++17', f'{ROOT}/tools/adpcm_tool.cpp', '-o', ADPCM_TOOL], check=True)      # ALWAYS rebuilt from the current source (a stale decoder once made a good bank look like garbage)
+ADPCM_TOOL = '/tmp/adpcm_tool_dsp_test'; subprocess.run(['g++', '-O2', '-std=gnu++17', '-I', f'{ROOT}/src', f'{ROOT}/tools/adpcm_tool.cpp', '-o', ADPCM_TOOL], check=True)      # ALWAYS rebuilt from the current source (a stale decoder once made a good bank look like garbage)
 NEUTRAL = "set vol 127\nset tone 64\nset hard 64\nset width 64\nset tune 64\nset soft 0\nset decay 127\nset rel 64\n"
 def render(script, n=FS): d.probe(script + f"run {n}\nwrite /tmp/p.raw\n"); return np.fromfile('/tmp/p.raw', dtype=np.int16).astype(float).reshape(-1, 2) / 32768
 def mono(x): return x.sum(1) / 2

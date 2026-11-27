@@ -74,7 +74,7 @@ def ensure_adpcm_tool():
     """the ADPCM encoder/decoder, compiled from tools/adpcm_tool.cpp + src/piano_adpcm.h. The file name carries a hash of both sources, so a stale binary is impossible."""
     src = ADPCM_SRC; hdr = os.path.join(SRC, "piano_adpcm.h")
     h = hashlib.md5(open(src, "rb").read() + open(hdr, "rb").read()).hexdigest()[:10]; exe = ADPCM_TOOL + "_" + h + (".exe" if sys.platform == "win32" else "")
-    if not os.path.exists(exe): compile_cpp([src], exe, what="tools/adpcm_tool.cpp (the ADPCM encoder)")
+    if not os.path.exists(exe): compile_cpp([src], exe, includes=[SRC], what="tools/adpcm_tool.cpp (the ADPCM encoder)")
     return exe
 
 def adpcm(mode, data, pred0=0, idx0=0, n=0, hist=None):

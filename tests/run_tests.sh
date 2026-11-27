@@ -33,6 +33,7 @@ run_one() {
   echo "=================== $i"
   stage "$i"
   (cd "$ROOT/tests/.build/$i/host_test" && bash ./run_tests.sh "$@")
+  if [ "$i" = piano ]; then echo "--- repository layout (the bank tool run from tools/piano)"; python3 "$ROOT/tests/piano/test_repo_layout.py"; fi
 }
 
 if [ -z "$1" ] || [ "$1" = all ]; then for i in $ALL; do run_one "$i"; done

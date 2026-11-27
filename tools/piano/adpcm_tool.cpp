@@ -1,4 +1,4 @@
-// adpcm_tool for codec 2 (src/piano_adpcm.h: IMA quantiser + 4-tap sign-error LMS predictor)
+// adpcm_tool for codec 2 (piano_adpcm.h: IMA quantiser + 4-tap sign-error LMS predictor)
 //   enc   <pred0> <idx0> [h1 h2 h3]         : raw int16 LE on stdin -> ADPCM bytes on stdout (greedy)
 //   (every mode takes the optional history h1 h2 h3 = the three samples before pred0, newest first, after its last fixed argument: a stream that continues after a PCM head)
 //   encb  <pred0> <idx0> <beam>   : a beam search over code sequences: minimises the squared error of the whole stream (beam 1 = greedy nearest level)
@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 #include <algorithm>
-#include "../src/piano_adpcm.h"
+#include "piano_adpcm.h"      // found through -I <firmware/piano> (tools/piano/bankconf/core.py passes it), so the tool builds in the repository layout and in the flat one
 int main(int argc, char** argv) {
     if (argc < 4) return 1;
     AdpcmState st; st.init(atoi(argv[2]), atoi(argv[3]));
