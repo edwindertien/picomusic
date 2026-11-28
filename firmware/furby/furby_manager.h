@@ -120,10 +120,12 @@ public:
     // which ROM unit does this key play with the current bank? -1 = none
     uint8_t mode() const { return _mode; }
     // number of pages the BANK knob selects between in the current mode
-    int pageCount() const { return _mode == M_SYLLABLES ? FURBY_SEG_BANKS : FURBY_BANKS; }
+    static constexpr int CHOIR_PAGES = 16;   // choir mode: CC1 (BANK) picks one of 16 groups of quotes, the QUOT knob a quote inside the group
+    int choirPageSize() const { return (FURBY_N_UNITS + CHOIR_PAGES - 1) / CHOIR_PAGES; }
+    int pageCount() const { return _mode == M_SYLLABLES ? FURBY_SEG_BANKS : _mode == M_CHOIR ? CHOIR_PAGES : FURBY_BANKS; }
     int pageNow()   const { return bankIndexN(pv[P_BANK], pageCount()); }
     // the unit a choir-mode key plays: bank page + the QUOT knob
-    int quoteUnit() const { int u = bankIndex(pv[P_BANK]) * BANK_KEYS + quoteInPage(pv[P_MONO]); return u < FURBY_N_UNITS ? u : FURBY_N_UNITS - 1; }
+    int quoteUnit() const { int u = bankIndexN(pv[P_BANK], CHOIR_PAGES) * choirPageSize() + (int)pv[P_MONO] * choirPageSize() / 128; return u < FURBY_N_UNITS ? u : FURBY_N_UNITS - 1; }
     // syllable index (into FURBY_SEGS) that this key plays in syllable mode, -1 = none
     int segForNote(uint8_t note) const {
         if (_mode != M_SYLLABLES || (int)note < FIRST_NOTE || (int)note >= FIRST_NOTE + BANK_KEYS) return -1;
