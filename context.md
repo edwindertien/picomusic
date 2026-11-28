@@ -827,6 +827,35 @@ Fixed 16 voices (no pool: drums are one voice per instrument); one-pole filters 
 
 <!-- ===== piano ===== -->
 
+## [choir]
+
+## Choir (formant synthesizer): hand-off context
+
+STATUS: builds (`pio run -e choir`, 107 KB flash / 119 KB RAM), host tests pass (`tests/run_tests.sh choir`). NOT yet run on the Pico. Docs are marked accordingly; remove that flag only after hardware confirmation.
+
+Design: voices = PolyBLEP saw + detuned saw + sub saw with envelope; breath noise x summed envelopes; everything summed into one bus, then tilt low-pass, 5 shared parallel TPT-SVF band-passes (linear, so shared by all voices), 3-tap ensemble, volume, soft limiter. Vowel table `FORMANT_TAB` (Csound-manual style, typed from memory: verify) interpolated bilinearly over vowel (a e i o u) x voice (bass tenor alto soprano); SIZE = formant shift, BW = bandwidth scale. TALK = random vowel S&H with glide.
+Core 1 retunes the filters every CONTROL_DIV=16 samples without resetting state; tan() is a Pade `x(15-x^2)/(15-6x^2)` (0.2 % to ~7 kHz), no libm on the audio core.
+Threading contract copied from strings (live flag, relReq/fastReq, no locks). Pool 24, cap 16, new note wins.
+Params enum order (do not reorder, CC/serial/patches depend on it): VOWEL VOICE SIZE BW BUZZ BREATH TILT SUB DETUNE TALK TALK_RATE TALK_GLIDE ATTACK RELEASE VIB_DEPTH VIB_RATE ENS_DEPTH ENS_RATE ENS_MIX ENS_SHIMMER VOL.
+Calibration: `VOWEL_TRIM` (per voice x vowel loudness) via `tests/.build/choir/host_test/calibrate_trims.py`; patch levels via `calibrate_patches.py`; `OUT_GAIN` in config.h. Rerun after any table edit.
+Tests: formant bank vs analytic design (0.00 dB), peak positions, SIZE/BW scaling, whisper spectrum, PolyBLEP alias, envelope timing, headroom, strings' race/steal tests carried over. Demo: `tests/choir/render_demo.cpp` -> audio/demo_choir.mp3 (92 s; header comment still says ~55 s).
+Open: listen on hardware; measure CPU (raise MAX_ACTIVE_VOICES if green); check vowel table against source; vocoder would need audio input (ADC mic or I2S codec).
+
+## [furby]  (LPC speech-chip sampler; builds + host-tested, NOT yet heard on hardware)
+
+- Idea: user's 178 Furby WAVs (archive.org rip, copyrighted) -> 12-pole LPC frames in flash; one key = one stored sound ("slice mode"). Sustain/vowel mode is the planned second step. Original Furby chip is a Sunplus SPC81A (6502-class, probably sample/ADPCM; unverified); LPC lineage is TI Speak&Spell (TMS5100/5220).
+- Tools (tools/furby): furbylpc.py (denoise, resample 11025, preemph .95, LPC12, 25 ms Hann, hop 110 = 100.2 fps, Viterbi pitch, voicing, analysis-by-synthesis gain fit), rom_format.py (15-byte frame: gain u8, pitch u8 = 50 Hz*2^(q/48), voicing u8, 12 x int8 k = sin(q*pi/2/127)), build_rom.py (WAVs -> firmware/furby/furby_rom.h, --listing/--order/--preview), make_demo_rom.py (synthetic vowels = the shipped ROM).
+- Voice: all-pole reflection lattice, one step per 4 audio samples at 44.1 kHz; FORM = faster/slower lattice stepping (pulse period counted in lattice steps, so pitch stays). Pitch handled in log2 (fastExp2/fastSqrt, no libm on core 1). Soft 3-tap pulse [.18 .64 .18], noise in voiced frames, de-emphasis + DC block, linear interp to audio rate. SPEED moves the frame position only. 8 ms fade at unit end. GATE<64 one-shot, >=64 gated.
+- Manager: same threading contract as choir/strings (live/relReq/fastReq, no locks, pool 16 / cap 12, new note wins, service() on core 0 reaps ended voices). Key map note 36+n -> unit bank*61+n; BANK knob pages. Bright shelf +3 dB @3 kHz default (EQ fitted on only 6 files), then ensemble + softSat. OUT_GAIN 1.0.
+- Decisions: user accepted LPC-12 ("good enough for now"); ROM stays out of the public repo (copyright); only tool + demo ROM committed.
+- Tests (tests/furby): run against a synthetic test ROM (128 units, steady "ah"; -DFIRST_NOTE=0 -DBANK_KEYS=128). Lattice vs analytic LPC envelope within ~0.5 dB incl. FORM +-6 st; pitch within 1.2 %; engine/torture/threads, LCD, audio driver. PC bench 12 voices ~134 ns/sample; Pico CPU unmeasured (est. 20-35 %).
+- Key modes (MODE knob, CC14, value thirds): sounds / syllables / choir. Syllables: FURBY_SEGS {unit,start,frames,idx,of} generated in rom_format.segment_unit (gap 28 dB below peak for >=4 frames, valley 9 dB, min 6 frames); 178 units -> 497 segs; BANK pages over FURBY_SEG_BANKS. Choir: every key plays quoteUnit() = BANK page*61 + MONO knob (relabelled QUOT in lcd); voice.keyed: lq = (contour - meanVoicedPitch)*(1-FLAT) + key pitch, so FLAT=127 sings at exactly the key (tests: +-4 cents), PITCH still transposes. Patches 6 Syllable, 7 FurChoir. P_MODE inserted after P_RELEASE (PATCHES rows have 21 values). Test ROM gained a 129-entry seg table (unit 0 split in two).
+- Circuit bender: P_BEND (BNDR, CC15, cell (5,2), group G_MOD) after P_MODE (PATCHES rows have 22 values; patch 8 Bender). Manager keeps _wheel (-1..1): ep.bend = wheel*(2+22a), ep.glitch = a*|wheel|. FurbyVoice::_bend() per control block: p = glitch^2*800/65536, one fault at a time, 15..270 ms: freeze / jump / stutter / reverse / pitch dive / formant jump (fmul) / crush (sample-hold) / dropout (muted). LCD: status block moved to col 6 (one row of 12 pips, PB bar shows the wheel, name max 9 chars). Test: level variation 0.02 clean vs 0.32 bent, peak < limiter.
+- Furby screen (lcd.cpp, ui_set_screen/ui_screen, serial `screen 0|1`): button B short = next screen, hold 0.7 s = latching sustain. 8 furbies in tiles 60x63 (widgets 0..7, strip = widget 8 at y=126), procedural ellipses (fe()), LOOKS[8] colourways; scanFurbies() maps each new voice (manager slotSerial/slotUnit/slotSeg/slotLook/slotMean, written in _start) to a sleeping furby, mouth = voice levelNow()*1.6, wake ramps 3/s, idle 1.4 s then sleep 1/s; size from slot mean pitch and 1/sqrt(FORM ratio); glitch>0.05 = shake/colour swaps. Not copied from furbyhub (not available in the session). Tests in test_lcd.cpp (wake counts, ownership, steal with 12 voices on 8 furbies, tile cost).
+- AKAI K8 (CC8) = BNDR (bender); ensemble mix keeps CC93 only (test updated). ROM files: firmware/furby/furby_rom_user.h (git-ignored, written by build_rom.py default / fetch_furbysounds.py) is preferred over the tracked demo furby_rom.h via __has_include in furby_params.h; tests/furby/stage.sh skips it. tools/furby/fetch_furbysounds.py: archive.org metadata API -> wav (else zip, else audio+ffmpeg) -> samples/furbysounds/ (size+md5 check, zip-slip safe) -> build_rom.py; --zip/--dir for offline. The network part is UNTESTED (archive.org unreachable in the sandbox); tests/furby/test_fetch.py covers selection, unzip and the pipeline from a zip.
+- Fixed: tests/run_tests.sh stage() ended with `[ -d ] && cp` which silently aborted under set -e for instruments without banks/samples (furby).
+- Open: first flash on hardware (CPU, levels, BRIT default); sustain/vowel loop (choir cannot hold notes); reverse playback key; bender fault-type/rate controls; purr/burps model poorly in LPC; vocoder idea; per-key pitch.
+
 ## [piano]
 
 ## picopiano: hand-off context

@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""
+rom_format.py -- the Furby ROM: frame packing, the generated C header, and a numpy decoder (the test oracle).
+
+One frame = 15 bytes, 100.2 frames per second, 11025 Hz lattice rate:
+    byte 0       gain      0 = silence, else 10^(-(255-q)*0.35/20)           (0.35 dB steps, 89 dB range)
+    byte 1       pitch     50 Hz * 2^(q/48)                                    (quarter-semitone steps, 50 Hz .. 2 kHz)
+    byte 2       voicing   q/255
+    bytes 3..14  k1..k12   reflection coefficient, stored as int8 q:  k = sin(q * pi/2 / 127)
+"""
+import numpy as np
+FRAME_BYTES = 15
+GAIN_DB_STEP = 0.35
+F0_BASE, F0_STEPS_PER_OCT = 50.0, 48.0
+
+
+def q_gain(g):
+    if g <= 0: return 0
+    q = 255 + 20 * np.log10(g) / GAIN_DB_STEP
+    return int(np.clip(round(q), 1, 255))
+def dq_gain(q): return 0.0 if q == 0 else 10 ** (-(255 - q) * GAIN_DB_STEP / 20)
+def q_f0(f): return int(np.clip(round(F0_STEPS_PER_OCT * np.log2(f / F0_BASE)), 0, 255))
+def dq_f0(q): return F0_BASE * 2 ** (q / F0_STEPS_PER_OCT)
+def q_k(k): return int(np.clip(round(np.arcsin(np.clip(k, -0.9999, 0.9999)) / (np.pi / 2) * 127), -127, 127))
+def dq_k(q): return float(np.sin(q * (np.pi / 2) / 127))
+
+
+def pack_unit(F):
+    out = bytearray()
+    for g, f0, v, k in F:
+        out.append(q_gain(g)); out.append(q_f0(f0)); out.append(int(np.clip(round(v * 255), 0, 255)))
+        for ki in k: out.append(q_k(ki) & 0xFF)
+    return bytes(out)
+
+
+def unpack_unit(b):
+    """bytes -> list of frames [gain, f0, voicing, k[12]] (what the firmware sees)"""
+    F = []
+    for i in range(0, len(b), FRAME_BYTES):
+        fr = b[i:i + FRAME_BYTES]
+        k = [dq_k(x - 256 if x > 127 else x) for x in fr[3:]]
+        F.append([dq_gain(fr[0]), dq_f0(fr[1]), fr[2] / 255.0, np.array(k)])
+    return F
+
+
+# ---- segmentation: cut every unit into its syllables / phonemes (the "utterance" keys) --------------------------------
+SEG_GAP_DB   = 28.0    # frames more than this far below the unit's peak are silence
+SEG_GAP_LEN  = 4       # ...and a run of that many silent frames separates two segments (40 ms)
+SEG_DIP_DB   = 9.0     # an energy valley this deep between two peaks splits a segment
+SEG_MIN      = 6       # shortest segment (frames, 60 ms); shorter ones are merged into a neighbour or dropped
+
+
+def _env_db(unit_bytes):
+    q = np.frombuffer(unit_bytes, dtype=np.uint8).reshape(-1, FRAME_BYTES)[:, 0].astype(float)
+    db = np.where(q > 0, (q - 255) * GAIN_DB_STEP, -90.0)
+    sm = db.copy()
+    if len(db) > 2: sm[1:-1] = (db[:-2] + 2 * db[1:-1] + db[2:]) / 4
+    return sm
+
+
+def segment_unit(unit_bytes):
+    """-> list of (start_frame, n_frames); never empty"""
+    env = _env_db(unit_bytes); n = len(env)
+    if n == 0: return [(0, 0)]
+    thr = env.max() - SEG_GAP_DB
+    act = env >= thr
+    runs, i = [], 0
+    while i < n:                                            # active runs, bridging silent gaps shorter than SEG_GAP_LEN
+        if not act[i]: i += 1; continue
+        j, last = i, i
+        while j < n:
+            if act[j]: last = j
+            elif j - last >= SEG_GAP_LEN: break
+            j += 1
+        runs.append((i, last + 1)); i = last + 1
+    segs = []
+    for a, b in runs:                                       # valley splitting inside a run (hysteresis on the smoothed envelope)
+        cut_from, runmax, cand, state = a, env[a], None, 0
+        for t in range(a, b):
+            if state == 0:
+                if env[t] > runmax: runmax = env[t]
+                if env[t] < runmax - SEG_DIP_DB: state, cand = 1, t
+            else:
+                if env[t] < env[cand]: cand = t
+                if env[t] > env[cand] + SEG_DIP_DB:
+                    segs.append((cut_from, cand)); cut_from, runmax, state = cand, env[t], 0
+        segs.append((cut_from, b))
+    out = []
+    for a, b in segs:                                       # too-short pieces join the previous one (or are dropped)
+        if b - a < SEG_MIN:
+            if out and a - out[-1][1] <= SEG_GAP_LEN: out[-1] = (out[-1][0], b)
+            continue
+        out.append((a, b))
+    if not out: out = [(0, n)]
+    return [(a, b - a) for a, b in out]
+
+
+def rom_from_header(path):
+    """read an existing furby_rom.h back into [(name, bytes)] (so segments can be added without re-running the analysis)"""
+    import re
+    t = open(path).read()
+    names = re.findall(r'\{ "([^"]+)", (\d+), (\d+) \},', t)
+    body = t[t.index('FURBY_FRAMES['):]
+    body = body[body.index('{') + 1: body.rindex('}')]
+    blob = bytes(int(x) for x in re.findall(r'\d+', body))
+    return [(nm, blob[int(f):int(f) + int(n) * FRAME_BYTES]) for nm, f, n in names]
+
+
+def write_header(path, units, demo, lat_hz, hop, order):
+    """units = [(name, bytes)]"""
+    blob = b''.join(u for _, u in units)
+    L = ['#pragma once',
+         '// ============================================================',
+         '//  furby_rom.h  --  GENERATED by tools/furby/build_rom.py (or make_demo_rom.py). Do not edit.',
+         '//  ' + ('DEMO ROM: synthetic vowels, no third-party sound. Build your own with build_rom.py.' if demo else
+                   'ROM built from the sound files you gave build_rom.py. The sounds may be copyrighted: do not commit this file to a public repository.'),
+         '// ============================================================',
+         '#include <stdint.h>',
+         '#define FURBY_ROM_DEMO     %d' % (1 if demo else 0),
+         '#define FURBY_LAT_HZ       %d      // lattice rate of the stored frames' % lat_hz,
+         '#define FURBY_HOP          %d       // samples (at FURBY_LAT_HZ) per frame' % hop,
+         '#define FURBY_ORDER        %d' % order,
+         '#define FURBY_FRAME_BYTES  %d' % FRAME_BYTES,
+         '#define FURBY_N_UNITS      %d' % len(units),
+         'struct FurbyUnit { const char* name; uint32_t first; uint16_t frames; };   // first = byte offset of frame 0',
+         'static const FurbyUnit FURBY_UNITS[FURBY_N_UNITS] = {']
+    off = 0
+    for name, u in units:
+        L.append('    { "%s", %d, %d },' % (name, off, len(u) // FRAME_BYTES)); off += len(u)
+    L.append('};')
+    segs = []
+    for ui, (name, u) in enumerate(units):
+        sg = segment_unit(u)
+        for si, (a, n) in enumerate(sg): segs.append((ui, a, n, si, len(sg)))
+    L.append('#define FURBY_N_SEGS       %d' % len(segs))
+    L.append('struct FurbySeg { uint16_t unit; uint16_t start; uint16_t frames; uint8_t idx; uint8_t of; };   // a syllable of a unit')
+    L.append('static const FurbySeg FURBY_SEGS[FURBY_N_SEGS] = {')
+    for sgm in segs: L.append('    { %d, %d, %d, %d, %d },' % sgm)
+    L.append('};')
+    L.append('static const uint32_t FURBY_ROM_BYTES = %d;' % len(blob))
+    L.append('static const uint8_t FURBY_FRAMES[%d] __attribute__((aligned(4))) = {' % max(1, len(blob)))
+    for i in range(0, len(blob), 30):
+        L.append('  ' + ','.join(str(x) for x in blob[i:i + 30]) + ',')
+    L.append('};')
+    open(path, 'w').write('\n'.join(L) + '\n')

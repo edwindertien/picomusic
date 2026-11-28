@@ -1,13 +1,13 @@
 # picomusic
 
-**Seven instruments on one Raspberry Pi Pico 2 platform: a tonewheel organ, an analog synthesizer, a string machine, a bass synthesizer with step sequencer, a drum machine, a sampled piano and a six-operator FM (DX7) synthesizer.** One repository, one hardware "tower", one `platformio.ini`: you pick the instrument by picking the PlatformIO environment.
+**Nine instruments on one Raspberry Pi Pico 2 platform: a tonewheel organ, an analog synthesizer, a string machine, a bass synthesizer with step sequencer, a drum machine, a sampled piano, a six-operator FM (DX7) synthesizer, a formant (choir) synthesizer and an LPC speech-chip sampler (Furby).** One repository, one hardware "tower", one `platformio.ini`: you pick the instrument by picking the PlatformIO environment.
 
 ![The tower: Pico 2, USB shield, Pico-Audio and Pico-LCD-1.14 stacked in a printed holder](docs/common/tower_stack.jpg)
 
 *Every instrument runs on the same tower: Pico 2 at the bottom, the USB shield (the PCB in this repository: MIDI in and USB host), the Waveshare Pico-Audio shield, and the Waveshare Pico-LCD-1.14 on top.*
 
 ```bash
-pio run -e piano -t upload        # or tonewheel / synth / strings / bass / drums / dx7
+pio run -e piano -t upload        # or tonewheel / synth / strings / choir / furby / bass / drums / dx7
 ```
 
 | Instrument | Environment | What it is | Polyphony | Played with | Flash / RAM used |  Pre-listen |
@@ -15,6 +15,8 @@ pio run -e piano -t upload        # or tonewheel / synth / strings / bass / drum
 | [Tonewheel organ](#5-tonewheel-organ) | `tonewheel` | Hammond-style, nine drawbars, percussion, key click, overdrive, vibrato, chorus, Leslie | 16 notes | its own keyboard unit (UART/J2), or MIDI keyboard | 110 KB / 120 KB RAM | [mp3](audio/demo_tonewheel.mp3) |
 | [Analog synthesizer](#6-analog-synthesizer) | `synth` | two wavetable oscillators + noise, 4-pole ladder filter, two ADSR, LFO, glide, overdrive | 12 notes (pool 20) | AKAI MPK mini | 102 KB / 131 KB RAM | [mp3](audio/demo_synth.mp3) |
 | [String machine](#7-string-machine) | `strings` | ARP/Solina-style ensemble: five registrations, 3-tap ensemble chorus, pizzicato | 16 notes (pool 24) | AKAI MPK mini | 103 KB / 116 KB RAM | [mp3](audio/demo_strings.mp3) |
+| [Choir (formant synthesizer)](#12-choir) | `choir` | sung vowels a-e-i-o-u from saws and five formant filters, four voice types, breath, random-vowel talk, ensemble | 16 notes (pool 24) | AKAI MPK mini | 107 KB / 119 KB RAM | [mp3](audio/demo_choir.mp3) |
+| [Furby (LPC speech-chip sampler)](#13-furby) | `furby` | one key per stored sound or per syllable, or one quote played as a polyphonic choir (12-pole LPC frames), pitch / formant / speed / monotone controls, build the ROM from your own WAVs | 12 sounds (pool 16) | AKAI MPK mini | 121 KB / 125 KB RAM (demo ROM) | (needs your own ROM) |
 | [Bass synthesizer + sequencer](#8-bass-synthesizer-and-sequencer) | `bass` | Moog-style: three oscillators + sub + noise, exact ladder, 303-style step sequencer | mono | AKAI MPK mini | 159 KB / 105 KB RAM | [mp3](audio/demo_bass.mp3) |
 | [Drum machine + sequencer](#9-drum-machine-and-sequencer) | `drums` | 808-style voices, grid / pattern / song pages, swing, MIDI clock | — | AKAI MPK mini pads | 154 KB / 123 KB RAM | [mp3](audio/demo_drums.mp3) |
 | [Sampled piano](#10-sampled-piano) | `piano` | Salamander grand (and Rhodes, clavinet) as 4-bit ADPCM in flash, wah / tremolo-pan / chorus / reverb | 24 notes (pool 32) | AKAI MPK mini | 2.97 MB (74 %) / 162 KB RAM | [mp3](audio/demo_piano.mp3) |
@@ -24,7 +26,7 @@ pio run -e piano -t upload        # or tonewheel / synth / strings / bass / drum
 
 ## Where things stand
 
-All seven instruments build and have been **tested and confirmed working on the hardware** (tower: Pico 2, USB shield, audio shield, LCD shield). The tonewheel organ is the only one that has been built with its own keyboard (it also plays from an AKAI MPK mini, see its *AKAI knob map*); the others have been interfaced and tested mostly with an **AKAI MPK mini** on the USB host port. Errors are left that have not been chased yet (see [Known issues](#15-known-issues-and-what-is-next)); most of the numbers in this document (timing, levels, pitch, polyphony, protocol behaviour) were measured on a PC by compiling the real firmware sources against mocks (see [Testing](#12-testing)), **not** on the Pico. The DX7 is new in this repository; it has been played on the tower and works.
+Seven instruments (all but the choir and the Furby) build and have been **tested and confirmed working on the hardware** (tower: Pico 2, USB shield, audio shield, LCD shield). The tonewheel organ is the only one that has been built with its own keyboard (it also plays from an AKAI MPK mini, see its *AKAI knob map*); the others have been interfaced and tested mostly with an **AKAI MPK mini** on the USB host port. Errors are left that have not been chased yet (see [Known issues](#17-known-issues-and-what-is-next)); most of the numbers in this document (timing, levels, pitch, polyphony, protocol behaviour) were measured on a PC by compiling the real firmware sources against mocks (see [Testing](#14-testing)), **not** on the Pico. The DX7 is new in this repository; it has been played on the tower and works. **The choir and the Furby sampler are newer still: they build and pass their host tests, but have not been played on the tower yet.**
 
 ## Listen first
 
@@ -37,6 +39,7 @@ Each demo is rendered offline by the *real engine* on a PC (before the DAC, so i
 | String machine | [`audio/demo_strings.mp3`](audio/demo_strings.mp3) | 41 s, ensemble chords, violins with pedal, cello + bass, pizzicato |
 | Sampled piano | [`audio/demo_piano.mp3`](audio/demo_piano.mp3) | 32 s |
 | DX7 FM synthesizer | [`audio/demo_dx7.mp3`](audio/demo_dx7.mp3) | 32 s, electric piano, bass, bells, marimba, brass, strings, saw lead, vibes (`tests/dx7/render.cpp`) |
+| Choir (formant synthesizer) | [`audio/demo_choir.mp3`](audio/demo_choir.mp3) | 92 s, ah chords, a vowel sweep, bass to soprano, formant shift, robot talk, whisper, ooh pad (`tests/choir/render_demo.cpp`) |
 | Tonewheel organ | [`audio/demo_tonewheel.mp3`](audio/demo_tonewheel.mp3) | 30 s, jazz registration with slow Leslie, fast-Leslie riff with chorus, overdriven lead, flutes (`tests/tonewheel/render.cpp`) |
 | Analog synthesizer | [`audio/demo_synth.mp3`](audio/demo_synth.mp3) | 29 s, arpeggio with a filter sweep, pad chords, bass groove, glide lead (`tests/synth/render.cpp`) |
 
@@ -54,10 +57,12 @@ Each demo is rendered offline by the *real engine* on a PC (before the DAC, so i
 9. [Drum machine and sequencer](#9-drum-machine-and-sequencer)
 10. [Sampled piano](#10-sampled-piano)
 11. [DX7 FM synthesizer](#11-dx7-fm-synthesizer)
-12. [Testing](#12-testing)
-13. [Tools and hardware files](#13-tools-and-hardware-files)
-14. [Repository layout, licences and credits](#repository-layout)
-15. [Known issues and what is next](#15-known-issues-and-what-is-next)
+12. [Choir (formant synthesizer)](#12-choir)
+13. [Furby (LPC speech-chip sampler)](#13-furby)
+14. [Testing](#14-testing)
+15. [Tools and hardware files](#15-tools-and-hardware-files)
+16. [Repository layout, licences and credits](#repository-layout)
+17. [Known issues and what is next](#17-known-issues-and-what-is-next)
 
 
 ---
@@ -187,7 +192,7 @@ The tower is powered over the Pico's micro-USB (5 V). A power-hungry controller 
 **Choose the instrument by choosing the environment:**
 
 ```bash
-pio run -e tonewheel -t upload      # also: synth  strings  bass  drums  piano  dx7
+pio run -e tonewheel -t upload      # also: synth  strings  choir  furby  bass  drums  piano  dx7
 pio device monitor                  # serial console, 115200 baud
 ```
 
@@ -2111,12 +2116,295 @@ The 32-algorithm table layout follows the msfa (Music Synthesizer for Android) p
 
 ---
 
-<a id="12-testing"></a>
-## 12. Testing
+<a id="12-choir"></a>
+## 12. Choir (formant synthesizer)
+
+<a id="choir-overview"></a>
+### Overview
+
+A polyphonic **vowel synthesizer**: sung "aah", "ooh" and robot voices from a few saw waves and five resonant filters. It exists because a voice is the one big family of sounds the other seven instruments cannot make, and because the technique (formant synthesis) is also the first half of a vocoder. **Environment:** `pio run -e choir -t upload` (and `choir_nohost`) &nbsp;·&nbsp; **Sources:** `firmware/choir/` &nbsp;·&nbsp; **Tests:** `tests/run_tests.sh choir` &nbsp;·&nbsp; **Listen:** [`audio/demo_choir.mp3`](audio/demo_choir.mp3)
+
+**Status: new, builds for the Pico (107 KB flash, 119 KB RAM) and passes its host tests. It has NOT been played on the tower yet**, so levels, the CPU square and, above all, how it sounds are only known from PC renders. Please report back after the first flash.
+
+![The control panel](docs/choir/panel_clean.png)
+
+<a id="choir-how-it-works"></a>
+### How it works
+
+A singing voice is a buzzing source (the vocal folds) shaped by resonances of the throat and mouth, the **formants**. Changing the vowel moves the formants; changing the pitch does not. The choir does exactly that:
+
+```
+voices (saw + detuned saw + sub-octave saw, each with an envelope)  ->  source bus
+breath noise  x  sum of the voice envelopes                         ->  source bus
+source bus -> brightness low-pass -> 5 parallel formant band-pass filters (F1..F5, each with its own level)
+           -> ensemble (3-tap chorus, stereo) -> volume -> soft limiter
+```
+
+- **Shared filters.** Formants do not follow the pitch and the filters are linear, so all voices are summed *first* and filtered once. The five filters cost the same for one note or sixteen.
+- **The vowel table.** `FORMANT_TAB` in `choir_params.h` holds, for four voice types (bass, tenor, alto, soprano) and five vowels (a e i o u), the five formant frequencies, their levels in dB and their bandwidths. The values are the widely used table from the Csound manual, typed in from memory, so check them if exact values matter. The VOWEL and VOICE knobs interpolate bilinearly between neighbouring entries, and SIZE and BW scale the result.
+
+![the vowel table](docs/choir/vowel_chart.png)
+
+- **Retuning without libm.** Once per control block (16 samples) core 1 interpolates the table and retunes the five filters. `tan()` is replaced by a Pade approximation (exact to 0.2 % up to about 7 kHz), so the audio core never calls the maths library. The filters are topology-preserving state-variable filters, so retuning while they ring is click-free and the vowel can glide.
+- **Talk.** With TALK up, the vowel follows a random sequence of vowels (never the same twice in a row) at TALK RATE, smoothed by TALK GLIDE: instant robot speech at the extreme, a gentle wandering at low values. This is the closest the Pico gets to a vocoder without an input signal.
+- **Breath.** The noise passes through the same formants, so BUZZ 0 + BREATH up is a whisper. The noise is scaled by the voice envelopes, so it stops with the notes.
+- **Level.** Each of the 20 voice-type / vowel combinations has a loudness trim (`VOWEL_TRIM`), calibrated by measurement so every vowel is equally loud (within 0.1 dB over each voice type's singing range). Re-derive it after editing the table: `python3 tests/.build/choir/host_test/calibrate_trims.py`.
+- **Voices.** 16 notes (pool 24) with the string machine's allocation: the new note wins, the quietest key-up voice goes first, stolen voices fade in 6 ms. Velocity scales the level between about -7 and 0 dB.
+
+![vowel sweep](docs/choir/vowel_sweep_spectrogram.png)
+
+*A held six-note chord while the VOWEL knob sweeps a - e - i - o - u and back, rendered by the real engine: the second formant (the bright band that falls from about 1.6 kHz to 0.7 kHz and rises again) is the vowel.*
+
+<a id="choir-controls"></a>
+### Controls
+
+| Knob | Serial `set` | CC | AKAI | What it does |
+|---|---|---|---|---|
+| VOWL (Vowel) | `vowel` | 20 | K1 | vowel position, a - e - i - o - u |
+| VOIC (Voice) | `voice` | 21 | K2 | voice type, bass - tenor - alto - soprano |
+| SIZE (Formant Shift) | `size` | 22 |  | formant shift, -6 .. +6 semitones (64 = none): a bigger or smaller throat |
+| BW (Bandwidth) | `bw` | 23 |  | formant bandwidth, 0.5x .. 2x |
+| BUZZ (Voiced Level) | `buzz` | 30 |  | level of the voiced (saw) source |
+| BRTH (Breath Noise) | `breath` | 24 | K3 | breath noise level |
+| TILT (Brightness) | `tilt` | 25 |  | brightness: source low-pass, 300 Hz .. 9.6 kHz |
+| SUB (Sub Octave) | `sub` | 29 |  | saw one octave below |
+| DET (Unison Detune) | `det` | 26 |  | unison detune, 0 .. 18 cents |
+| TALK (Talk Amount) | `talk` | 31 | K4 | how far the vowel follows a random vowel sequence |
+| TRTE (Talk Rate) | `trate` | 74 |  | rate of the random vowels, 0.3 .. 12 Hz |
+| GLID (Talk Glide) | `glide` | 75 |  | how smoothly the vowel moves, 4 ms .. 1 s |
+| ATK (Attack) | `atk` | 73 | K5 | attack, 4 ms .. 2.4 s |
+| REL (Release) | `rel` | 72 | K6 | release, 20 ms .. 6 s |
+| VIB (Vibrato Depth) | `vib` | 77 |  | vibrato depth, 0 .. 0.5 semitone |
+| VRT (Vibrato Rate) | `vrate` | 76 |  | vibrato rate, 0.5 .. 8 Hz |
+| DEPT (Ensemble Depth) | `edepth` | 94 |  | ensemble depth |
+| RATE (Ensemble Rate) | `erate` | 27 |  | ensemble rate, 0.15 .. 1.2 Hz |
+| MIX (Ensemble Mix) | `emix` | 93 | K8 | ensemble mix |
+| SHIM (Ensemble Shimmer) | `eshim` | 28 |  | ensemble shimmer (fast LFO) |
+| VOL (Volume) | `vol` | 7 | K7 | volume |
+
+The AKAI column is the factory program of an MPK mini (CC1 to CC8; `AKAI_REMAP` in `config.h`). Joystick: LEFT/RIGHT select a knob, UP/DOWN change it (hold = repeat), PRESS = next patch, A = panic, B = latching sustain. MIDI program change loads a patch, CC64 is the sustain pedal, pitch bend is plus or minus two semitones.
+
+<a id="choir-patches"></a>
+### Patches
+
+| # | Name | What it is |
+|---|---|---|
+| 0 | Ah Choir | the classic sustained "aah", slow attack, ensemble |
+| 1 | Oo Pad | dark "ooh" with a sub octave, long release |
+| 2 | Bass Choir | low male voices, vowel between e and a |
+| 3 | Robot Talk | random vowels at about 3 Hz, fast attack |
+| 4 | Whisper | breath noise only, through the vowels |
+| 5 | Vowel Lead | soprano with vibrato, for melodies |
+
+<a id="choir-serial"></a>
+### Serial commands
+
+`help`, `stat`, `voices`, `params` (also prints the current vowel position and the five formant frequencies), `set <name> <0-127>`, `cc <n> <v>`, `on <note>`, `off <note>`, `patch <0-5>`, `sustain on|off`, `all`, `panic`, `log notes|cc|all|off`, `pio`.
+
+<a id="choir-testing"></a>
+### Testing
+
+`tests/run_tests.sh choir` (DSP, engine, display, audio driver). Highlights, all measured on the PC against the real sources:
+
+- the engine's formant bank matches an independent analytic design (bilinear-transformed band-passes built from the table) to **0.00 dB** for all 20 voice-type / vowel combinations;
+- peaks land within 6 % of the table for F1 and F2, SIZE +6 semitones raises F1 by a factor 1.41, BW scales the -3 dB width by 0.5x to 2x;
+- a whispered "i" has the log-spectrum of the vowel's formant response (correlation 0.998);
+- PolyBLEP saws are at least 15 dB cleaner than naive ones from C4 to C7, pitch is within 1 % over three octaves;
+- attack and release timings within 15 %, 6-note chords leave headroom on every patch (peaks 0.19 to 0.50 of full scale for 10 notes);
+- the string machine's engine tests (250 000 random events, two-thread races, stealing, pedal) carried over unchanged, plus tests for the vowel glide, TALK, breath, velocity and the sub octave.
+
+On a PC the shared chain costs about 70 ns per sample and 16 notes about 180 ns (relative figures; the Pico has not been measured). `MAX_ACTIVE_VOICES` (16, at most 24) can be raised once the CPU square stays green.
+
+<a id="choir-limits"></a>
+### Limitations and ideas
+
+- Not yet heard on the hardware (see Status). The vowel table comes from memory of a well-known source; individual formant levels may deserve tuning by ear.
+- Vowels only: no consonants (plosives, fricatives), no diphthong sequencer and no real speech. TALK is random, not text.
+- A **real vocoder** needs a second audio input (a voice to analyse). The audio shields are output-only; the options (the Pico's own ADC with a mic preamp, or an I2S codec) are discussed in the reader, [chapter 15](docs/reader/index.html); the formant theory is chapter 10 and the LPC/Furby theory chapter 11. The filter bank here would become the synthesis half.
+- Ideas: a vowel sequencer (type a phrase), formant glides per note, nasal formants and a fixed formant-tracking "vocal tract length", per-voice vibrato onset delay.
+
+<a id="choir-source-files"></a>
+### Source files (`firmware/choir/`)
+
+| File | Role |
+|---|---|
+| `config.h` | pure `#define`s: polyphony, audio board, CC numbers, `OUT_GAIN`, `NOISE_GAIN` |
+| `choir_params.h` | parameter table, value mappings, the vowel table, vowel trims, patches |
+| `choir_voice.h` | one note: PolyBLEP saws, envelope (cross-core contract in the header) |
+| `choir_dsp.h` | formant filter (`Svf::retune`), ensemble, soft limiter |
+| `choir_manager.h` | polyphony, the vowel morph, the audio `tick()` |
+| `main.cpp`, `lcd.cpp/.h`, `midi_handler.h`, `usb_host.h` | same structure as the string machine |
+
+<a id="13-furby"></a>
+## 13. Furby (LPC speech-chip sampler)
+
+<a id="furby-overview"></a>
+### Overview
+
+A **sound player in the spirit of a speech chip** with three key modes (MODE knob, `set mode`): **sounds** (every key plays one stored sound: a word, a squeak), **syllables** (the ROM tool cuts every sound into its syllables, e.g. `DAH_MAI_DEE` into dah - mai - dee, and every key plays one of those pieces, so you can play them in any order) and **choir** (you pick one sound as the quote and every key plays it at the pitch of the key, polyphonically). The knobs change how it is played back: pitch, formants, speed, a robotic flattening, breath. The sounds are not stored as audio but as **12-pole LPC frames** (linear predictive coding, as in the Speak & Spell chips): every 10 ms a spectral envelope, a pitch and a voiced/unvoiced flag. That is why pitch, formants and speed can be changed independently of each other, which a sample player cannot do. **Environment:** `pio run -e furby -t upload` (and `furby_nohost`) &nbsp;·&nbsp; **Sources:** `firmware/furby/` &nbsp;·&nbsp; **ROM tool:** `tools/furby/` &nbsp;·&nbsp; **Tests:** `tests/run_tests.sh furby`
+
+**Status: new, builds for the Pico (about 122 KB flash with the demo ROM, 125 KB RAM) and passes its host tests. It has NOT been played on the tower yet**, so the CPU load (PC figures only), the output levels and how it sounds on the real audio shield are unconfirmed. Please report back after the first flash.
+
+![The control panel](docs/furby/panel_clean.png)
+
+<a id="furby-rom"></a>
+### The ROM: your own sounds
+
+The repository ships a **synthetic demo ROM** (eleven vowel sounds made from formant resonators, no third-party audio), so the firmware builds and runs out of the box. To play your own sounds:
+
+```
+python3 -m pip install numpy scipy                                 # once
+python3 tools/furby/fetch_furbysounds.py                          # downloads archive.org/details/furbysounds and builds the ROM
+pio run -e furby -t upload
+
+python3 tools/furby/build_rom.py /path/to/wav-files               # or: your own folder of WAVs instead of the download
+python3 tools/furby/build_rom.py /path/to/wavs --listing keys.txt --preview preview/   # key list + the LPC resynthesis as WAVs
+```
+
+`fetch_furbysounds.py` does everything: it asks archive.org for the file list of the item, downloads the WAV files (or the zips, which it unpacks) into `tools/furby/samples/furbysounds/` (checking size and MD5, resuming where it left off), then runs `build_rom.py`. Both write **`firmware/furby/furby_rom_user.h`**, which the firmware uses **instead of the demo ROM** when it exists (and which git ignores), plus `tools/furby/keys.txt` with the key assignment. If archive.org is not reachable from your machine, download the item in your browser and run `fetch_furbysounds.py --zip FILE` or `--dir FOLDER`; `--list` only shows what would be downloaded. The download part could not be tested from where this was written (archive.org was not reachable), so its reading of the item's file list follows the documented archive.org metadata format: if it complains, send me the message. The rest (file selection, safe unzip, the whole conversion from a zip) is tested with synthetic sounds.
+
+For every WAV the tool: removes noise (spectral gate), resamples to 11.025 kHz, finds the pitch (Viterbi-smoothed autocorrelation), computes 12 reflection coefficients per 10 ms, **fits the gain by analysis-by-synthesis** (the sound is rendered with the same signal chain as the firmware and compared per frame with the cleaned original), trims leading and trailing silence, balances the loudness of all units and packs 15 bytes per frame. 178 sounds of 270 s come to 388 KB. Keys are assigned alphabetically (spoken sounds first, then `SFX_*`, `SING_*`); `--order list.txt` sets your own order. Keys C2..C7 (MIDI 36..96) are one page of 61 sounds; the BANK knob pages through the rest. The tool also writes the **syllable table** (`FURBY_SEGS`): every sound is cut at silences of 40 ms or more and at energy valleys deeper than 9 dB, pieces shorter than 60 ms are merged; on the 178 sounds that gives 497 syllables. `rom_format.py` can add the table to an existing `furby_rom.h` (`rom_from_header()` + `write_header()`) without redoing the analysis. Cutting points are automatic and not perfect: `units` (serial) lists what every key plays in the current mode.
+
+**Your `furby_rom_user.h` contains copyrighted sounds. Do not commit or publish it** (it is in `.gitignore`, as are the downloaded samples). Only the demo ROM `furby_rom.h` belongs in the repository: `python3 tools/furby/make_demo_rom.py` regenerates it. Delete `furby_rom_user.h` to go back to the demo ROM.
+
+<a id="furby-how-it-works"></a>
+### How it works
+
+```
+ROM frames (gain, pitch, voicing, k1..k12, 10 ms)  --interpolated every 16 samples-->  one VOICE per playing sound:
+    pulse train (stored pitch + PITCH + vibrato/bend, flattened by FLAT, jitter) + noise, mixed by the voicing
+      -> 12-pole all-pole LATTICE (reflection coefficients, one step per 4 audio samples) -> de-emphasis -> DC block
+      -> interpolation to 44.1 kHz  -> bus of all voices -> brightness shelf -> ensemble (stereo) -> volume -> soft limiter
+```
+
+- **Pitch** is the excitation: stored contour + PITCH, optionally flattened to MONO (blended in the log-frequency domain), plus vibrato and pitch bend. All of it is added in log2 units, so only one exp2 per control block is needed and no libm.
+- **FORM** runs the lattice faster or slower (steps per audio sample = 0.25 x ratio): all resonances move by the same ratio while the pitch stays, because the pulse period is counted in lattice steps.
+- **SPEED** only changes how fast the frame position runs.
+- **Keys:** a sound plays to its end (GATE one-shot) or only while the key is down (GATED, with the sustain pedal). A sound that ends while its key is still down frees its voice (`service()` on core 0 notices). The new note always wins; stolen voices fade in 6 ms.
+- **Threading:** the same lock-free contract as the choir and the string machine (live flag, release requests, core 1 hands slots back).
+- **EQ:** the LPC resynthesis was measured against the cleaned originals on 6 of the sounds and comes out dull above 3 kHz; the BRIT shelf (+3 dB at 3 kHz as the default) corrects it. This fit is from a handful of files, so adjust BRIT by ear.
+
+<a id="furby-controls"></a>
+### Controls
+
+| Knob | Serial name | CC | AKAI MPK mini | What it does |
+|---|---|---|---|---|
+| BANK | `bank` | 20 | K1 | which page of 61 sounds (or syllables) the keys play; in choir mode the page the quote is taken from (shown as 1/3 ...) |
+| PITC | `pitch` | 21 | K2 | pitch offset in semitones, -24 .. +24 (64 = as recorded) |
+| FLAT | `flat` | 22 | K3 | flatten the recorded pitch contour towards the monotone pitch (0 = as recorded, 127 = monotone robot) |
+| MONO | `mono` | 23 |  | the monotone pitch, 80 .. 453 Hz. **In choir mode this knob is relabelled QUOT** and picks the quote within the BANK page (its name shows in the top bar) |
+| MODE | `mode` | 14 |  | 0..42 sounds, 43..84 syllables, 85..127 quote choir |
+| BNDR | `bender` | 15 | K8 (CC8) | **circuit bender** (see below): 0 = the pitch wheel bends +-2 semitones as usual; up to 127 = it bends up to +-24 semitones and makes the voices glitch in proportion to how far the wheel is bent |
+| FORM | `form` | 24 | K4 | formant shift, -12 .. +12 semitones: a bigger or smaller throat, the pitch stays |
+| SPED | `speed` | 25 | K5 | playback speed 0.5x .. 2x; pitch and formants stay |
+| BRIT | `bright` | 27 |  | high-shelf EQ, -3 .. +9 dB at 3 kHz (64 = +3 dB, the measured correction for the LPC sound) |
+| JITT | `jitter` | 28 |  | random pitch-period jitter, 0 .. 4 % |
+| GATE | `gate` | 29 |  | < 64 one-shot: the sound always plays to its end; >= 64 gated: key-up releases it (the pedal holds it) |
+| ATK | `atk` | 73 |  | attack, 2 ms .. 0.4 s |
+| REL | `rel` | 72 |  | release after key-up (gated mode), 20 ms .. 6 s |
+| BUZZ | `buzz` | 30 |  | level of the voiced pulse train (0 = whisper-like, noise only) |
+| BRTH | `breath` | 26 | K6 | extra breath noise on voiced parts |
+| VIB | `vib` | 77 |  | vibrato depth, up to 1 semitone |
+| VRT | `vrate` | 76 |  | vibrato rate 0.5 .. 8 Hz |
+| DEPT | `edepth` | 94 |  | ensemble depth |
+| RATE | `erate` | 31 |  | ensemble rate |
+| MIX | `emix` | 93 |  | ensemble mix (chorus); on CC93 only, because K8 is the bender |
+| SHIM | `eshim` | 65 |  | ensemble shimmer (fast modulation) |
+| VOL | `vol` | 7 | K7 | master volume |
+
+Joystick: LEFT/RIGHT select a knob, UP/DOWN change it (hold = repeat), PRESS = next patch, A = panic, **B = next screen (knob panel / furbies), hold B for 0.7 s = latching sustain**. MIDI program change loads a patch, CC64 is the sustain pedal, pitch bend is plus or minus two semitones (more with the circuit bender). The status block shows the voices in use, the pitch wheel and the name of the sound the last key played.
+
+<a id="furby-screen"></a>
+### The furby screen
+
+![The furby screen](docs/furby/panel_furbies.png)
+
+Press B for a second screen: **eight furbies**, asleep (dimmed, drifting "z") until a voice starts. Every new voice wakes one: the eyelids open, the ears perk up, and the **beak follows the loudness of the voice**, so a chord opens several mouths with their own timing. When the voice ends the furby lingers for a moment and falls asleep again. With more voices than furbies the one that has been awake longest is taken over.
+
+What changes on a furby:
+- **the sound picks the look:** fur, belly and eye colour (eight colourways), the belly pattern (plain, dots, stripes) and the ear shape are chosen from the sound that wakes it, so the same sound always wakes the same kind of furby;
+- **size:** a low sound makes a big furby, a high one a small one; the **FORM** knob scales all of them (higher formants = smaller creature);
+- **name:** the sound (or `NAME.2` for a syllable) is written under an awake furby;
+- **bender:** with the BNDR knob up and the wheel bent, the awake furbies shake, swap fur and belly colours and cross their eyes.
+
+The strip at the bottom shows the patch and the selected knob, so the joystick still works on this screen. Only the tiles that changed are sent to the panel (one 60 x 63 tile is 7.5 KB, about 1 ms). The drawing is procedural (ellipses, no bitmaps), see `drawFurby()` in `lcd.cpp`; the colourways are the `LOOKS` table at the top of the furby section. Serial: `screen 0|1`. This is my own design: I could not look at the furbyhub code, so it does not (yet) match the look of the retirement home.
+
+<a id="furby-bender"></a>
+### Circuit bender (pitch wheel)
+
+Bend the wheel and the instrument "short-circuits". The BNDR knob sets how far; the wheel sets how hard. At BNDR 0 nothing changes (wheel = +-2 semitones, no faults). Turn BNDR up and two things happen:
+
+- **Detune range:** the wheel reaches +-(2 + 22 x BNDR) semitones, i.e. up to two octaves each way.
+- **Faults:** the further the wheel is bent, the more often a random fault hits each voice (probability grows with the square of knob x wheel, about one fault per 30 ms at the maximum; each lasts 15..270 ms): **freeze** the frame (a held drone), **jump** elsewhere in the sound, **stutter** (repeat a few frames), **reverse**, **pitch dive or squeal**, **formants jump** (a bigger or smaller throat), **crush** (sample-and-hold aliasing) and **dropout** (contact lost: the voice mutes and returns).
+
+Centre the wheel and everything snaps back. The PB bar in the status block shows the wheel (full scale whatever the range). The faults are random per voice, so chords fall apart in different ways. Everything else keeps working (FORM, SPEED, FLAT, the ensemble).
+
+<a id="furby-patches"></a>
+### Patches
+
+| # | Name | What it is |
+|---|---|---|
+| 0 | Furby | the sounds as recorded, one-shot |
+| 1 | Robot | pitch flattened to a monotone |
+| 2 | Deep | lower pitch and formants, slower |
+| 3 | Chipmunk | higher pitch and formants, faster |
+| 4 | Choir | monotone, gated, slow envelope, ensemble: the sounds as a vocal pad |
+| 5 | Whisper | no buzz, breath noise only |
+| 6 | Syllable | syllable mode: one syllable per key, one-shot |
+| 8 | Bender | circuit-bent: BNDR 100, so the pitch wheel detunes up to about +-19 semitones and breaks the voices |
+| 7 | FurChoir | choir mode: a quote played polyphonically from the keys, gated, ensemble, pitch contour mostly flattened |
+
+<a id="furby-serial"></a>
+### Serial commands
+
+`help`, `stat`, `voices`, `units` (which key plays which sound), `params`, `set <name> <0-127>`, `cc <n> <v>`, `on <note>`, `off <note>`, `patch <0-8>`, `sustain on|off`, `all`, `panic`, `log notes|cc|all|off`, `pio`.
+
+<a id="furby-testing"></a>
+### Testing
+
+`tests/run_tests.sh furby`. The suite runs against a synthetic **test ROM** (128 units pointing at one steady "ah"; `make_test_rom.py`), so it never depends on which sounds you built into the firmware. Highlights, measured on the PC against the real sources:
+
+- **choir mode** plays at the key pitch within +-4 cents (A3, A4, A5), and the key-mode mapping (syllable keys, the chosen quote, chords of three voices, syllable length) is checked in the engine suite;
+- the lattice voice follows the **analytic model** (1/A(z) of the stored frame x de-emphasis x pulse shape x output interpolation) to **0.4-0.5 dB rms** over the strongest harmonics, at FORM 0 and at -6 / +6 semitones;
+- pitch is within 1.2 % for PITCH, FLAT/MONO, pitch bend and vibrato; SPEED changes the duration by the right factor and leaves the pitch alone;
+- one-shot / gated / end-of-sound / retrigger behaviour, no click at the end of a sound; the shipped ROM is checked as data (contiguous units, every |k| < 1, pitch codes in range);
+- ROM packer quantisation (gain 0.17 dB, pitch 0.125 semitone, k 0.006); the polyphony, pedal, stealing, 250 000-event torture and two-thread race tests carried over from the string machine.
+
+On a PC 12 voices cost about 130 ns per sample (relative figure only: the Pico has not been measured). `MAX_ACTIVE_VOICES` (12, at most 16 with the pool) can be raised once the CPU square stays green.
+
+<a id="furby-limits"></a>
+### Limitations and ideas
+
+- Not yet heard on the hardware (see Status). I did listen-compare on the PC only through your feedback on four test sounds (`ALOH`, `DAH_MAI_DEE`, `please_hug_me`, `SFX_PURRLOUD`); purrs and burps (very low pitch, noisy) model worst in LPC.
+- **Furby screen:** the furbies are drawn by code, not from the retirement home's artwork. Holding B (0.7 s) is now the sustain latch because a short B press changes screens.
+- **Bender:** needs a pitch wheel (the joystick does not drive it). There is no fault-rate or fault-type control yet, only the amount.
+- **Choir mode:** the key sets the centre pitch; the stored pitch contour (the speech melody) is kept around it and FLAT removes it (FurChoir uses 90 / 127). PITCH still transposes, FORM keeps the character of the voice across the keyboard. The quote plays once from its start and ends (a long held note does not loop); a sustain-a-vowel loop is not built yet.
+- **Syllable mode:** the cut points are automatic; some sounds are cut too coarsely or too finely. Reversing and re-ordering (as the original toy seems to do) can be done by playing the keys in another order; a reverse-playback switch is not built.
+- There is no phoneme sequencer and no sustain-a-vowel mode (loop the steadiest frame while the key is held) -- still open.
+- The ROM is flash-resident, read through the XIP cache; 388 KB for 178 sounds.
+- Ideas: sustain mode (loop a vowel so the choir can hold notes), reverse playback,  per-key pitch (key pitch instead of the stored contour), reorderable banks from a text file on the device, a second ROM for another character.
+
+<a id="furby-source-files"></a>
+### Source files (`firmware/furby/`) and tools
+
+| File | Role |
+|---|---|
+| `config.h` | pure `#define`s: polyphony, key layout, audio board, CC numbers, `OUT_GAIN` |
+| `furby_params.h` | parameter table, value mappings, patches |
+| `furby_voice.h` | one playing sound: frame interpolation, excitation, the lattice (cross-core contract in the header) |
+| `furby_manager.h` | key -> unit, polyphony, shelf, the audio `tick()` |
+| `furby_rom.h` | the demo ROM (generated by `make_demo_rom.py`; the repository holds it) |
+| `furby_rom_user.h` | your own ROM (generated, git-ignored; used instead of the demo ROM when present) |
+| `main.cpp`, `lcd.cpp/.h`, `midi_handler.h`, `usb_host.h`, `furby_dsp.h` | same structure as the choir (`furby_dsp.h`: ensemble, limiter, shelf) |
+| `tools/furby/fetch_furbysounds.py` | downloads the archive.org item and builds the ROM in one command |
+| `tools/furby/build_rom.py`, `furbylpc.py`, `rom_format.py`, `make_demo_rom.py` | the ROM tool: analysis, packer, demo ROM |
+
+<a id="14-testing"></a>
+## 14. Testing
 
 ```bash
 tests/run_tests.sh              # every instrument
-tests/run_tests.sh piano        # one: tonewheel synth strings bass drums piano dx7
+tests/run_tests.sh piano        # one: tonewheel synth strings choir furby bass drums piano dx7
 tests/run_tests.sh strings quick
 ```
 
@@ -2124,20 +2412,20 @@ The real firmware sources are staged into `tests/.build/<instrument>/` and compi
 
 **Not verified by tests:** real-time CPU load on the Pico, the analogue output chain, the USB host with various devices, sound quality. Those need the hardware.
 
-<a id="13-tools-and-hardware-files"></a>
-## 13. Tools and hardware files
+<a id="15-tools-and-hardware-files"></a>
+## 15. Tools and hardware files
 
 - `tools/piano/` bank configurator and GUI (run from that directory), `tools/drums/` the drum editor (patterns, kit, library, USB link; see [the drum editor](#drums-editor)), `tools/{bass,strings,synth}/` sample/table generators.
 - `hardware/tower-pcb/` KiCad project and PDFs of the USB shield; `hardware/tonewheel-case/` case SVG/STL/OpenSCAD.
 - `lib/pio_usb/` vendored Pico-PIO-USB.
 
 <a id="repository-layout"></a>
-## 14. Repository layout, licences and credits
+## 16. Repository layout, licences and credits
 
 ```
 platformio.ini      environments for all instruments + [audio] switch
 firmware/shared/    audio driver, PIO programs, USB host glue, wavetable, stereo effects
-firmware/<inst>/    tonewheel synth strings bass drums piano dx7
+firmware/<inst>/    tonewheel synth strings choir furby bass drums piano dx7
 tests/<inst>/       host test suites; tests/run_tests.sh
 tools/              per-instrument tools
 hardware/           tower-pcb, tonewheel-case
@@ -2149,10 +2437,11 @@ NOTICE.md           third-party licences
 
 Third-party: Pico-PIO-USB, TinyUSB, Arduino MIDI Library, Salamander Grand Piano (CC BY 3.0), jRhodes (CC BY-NC-SA), msfa (Apache-2.0). Details in [NOTICE.md](NOTICE.md). *TODO (author): this project has no licence of its own yet.*
 
-<a id="15-known-issues-and-what-is-next"></a>
-## 15. Known issues and what is next
+<a id="17-known-issues-and-what-is-next"></a>
+## 17. Known issues and what is next
 
-- All instruments work on the hardware, but some small errors are still to be chased (planned for a later session).
+- The choir and the Furby sampler are the instruments not yet tried on the hardware (host-tested only; Pico CPU load unmeasured; choir vowel table typed from memory; Furby: sounds only judged on the PC).
+- All other instruments work on the hardware, but some small errors are still to be chased (planned for a later session).
 - Only the tonewheel has its own keyboard; the rest were tested mainly with an AKAI MPK mini.
 - DX7: approximate envelopes/LFO compared with a real DX7, unmeasured CPU, no bank persistence.
 - Piano tool `make_figures.py` is only approximately adapted to this layout.

@@ -14,11 +14,13 @@ An illustrated tour of digital sound synthesis, from sampling and oscillators to
 8. [Sampling](#sampling)
 9. [Drum synthesis](#drum-synthesis)
 10. [FM synthesis and the DX7](#fm-synthesis-and-the-dx7)
-11. [Effects](#effects)
-12. [Real-time engineering on a microcontroller](#real-time-engineering-on-a-microcontroller)
-13. [What the engines sound like](#what-the-engines-sound-like)
-14. [What is missing, and what to build next](#what-is-missing-and-what-to-build-next)
-15. [Reading list and glossary](#reading-list-and-glossary)
+11. [Formants and the choir](#formants-and-the-choir)
+12. [Speech chips, LPC and the Furby](#speech-chips-lpc-and-the-furby)
+13. [Effects](#effects)
+14. [Real-time engineering on a microcontroller](#real-time-engineering-on-a-microcontroller)
+15. [What the engines sound like](#what-the-engines-sound-like)
+16. [What is missing, and what to build next](#what-is-missing-and-what-to-build-next)
+17. [Reading list and glossary](#reading-list-and-glossary)
 
 ---
 
@@ -28,7 +30,7 @@ An illustrated tour of digital sound synthesis, from sampling and oscillators to
 
 *Seventeen ways to make a sound, one small chip to make them on.*
 
-This reader follows the seven instruments in the *picomusic* project (a tonewheel organ, an analog synth, a string machine, a bass synth, a drum machine, a sampled piano and a DX7-style FM synth) and uses them as a tour through digital sound synthesis. Each chapter starts with the instrument or sound that people originally built, explains how it is turned into numbers, goes down to the details that real instruments and plug-ins care about, and ends with what that looks like on a Raspberry Pi Pico 2.
+This reader follows the instruments in the *picomusic* project (a tonewheel organ, an analog synth, a string machine, a bass synth, a drum machine, a sampled piano and a DX7-style FM synth, plus a formant choir and an LPC Furby sampler) and uses them as a tour through digital sound synthesis. Each chapter starts with the instrument or sound that people originally built, explains how it is turned into numbers, goes down to the details that real instruments and plug-ins care about, and ends with what that looks like on a Raspberry Pi Pico 2.
 
 ![The hardware every instrument runs on: Pico 2 at the bottom, then the USB/MIDI shield, the audio shield and the LCD shield on top.](images/tower.jpg)
 
@@ -419,6 +421,120 @@ A carrier at frequency *fc* modulated by a sine at *fm* with index *I* has sideb
 
 **Chapter 10**
 
+# Formants and the choir
+
+*A buzz, a few resonances and a vowel: why one filter bank can sing.*
+
+## Origins
+
+A voice is two things in series. The vocal folds open and close tens to hundreds of times a second and make a buzzing pulse train, rich in harmonics and falling at roughly 6 dB per octave. The throat, mouth and nose then act as a tube with resonances, the **formants**, which boost the harmonics that sit near them. The vowel you hear is set almost entirely by the first two or three formants (F1 and F2 mostly); the pitch is set by the folds. Move your jaw and the formants move while the pitch stays: that separation of **source** and **filter** is the whole idea of formant synthesis.
+
+The idea is old. Von Kempelen's speaking machine (1791) blew air through reed and leather. Dudley's Voder (1939) had a human operator play ten band filters from a keyboard. Klatt's cascade/parallel synthesizer (1980) and the Csound vowel tables made it a standard computer-music tool. String machines and the Mellotron "choir" patch came from another direction (sampling real voices), but the *formant* choir is the one that can change vowel while it sings.
+
+![A sawtooth source (left), five formant resonances of a tenor 'a' (middle) and the product: the same harmonics, reshaped (right). Computed from the vowel table in the choir firmware.](images/n21_source_filter.png)
+
+*A sawtooth source (left), five formant resonances of a tenor 'a' (middle) and the product: the same harmonics, reshaped (right). Computed from the vowel table in the choir firmware.*
+
+## Digital implementation
+
+- **Source.** A saw (PolyBLEP-corrected, as in chapter 2), usually a second slightly detuned saw and a sub-octave saw. Noise for breath.
+- **Filter.** Five band-pass filters in **parallel**, one per formant, each with its own centre frequency, level and bandwidth, summed. A table gives those 15 numbers per vowel and voice type (bass, tenor, alto, soprano); a vowel knob **interpolates** between table rows, so the vowel can glide.
+- **Share the filter.** Formants do not follow the pitch and the filters are linear, so **all voices are summed first and filtered once**. Sixteen notes cost the same filter time as one, the same trick as the string machine's shared buses.
+- **Retune cheaply.** Once per control block the engine interpolates the table and retunes five state-variable filters (the topology-preserving kind from chapter 3, which tolerate retuning while they ring without clicks). The `tan()` in the coefficient is replaced by a Padé approximation so the audio core never calls the maths library.
+- **Make it a choir.** A choir is many singers, so the cheap trick is the ensemble from chapter 6: a three-tap swept delay turns a few detuned saws into a section.
+- **Equal loudness.** Formant tables give each vowel a different overall level (an 'i' has little energy compared with an 'a'). A per-vowel trim, found by measurement, evens that out.
+
+![The vowel chart: F1 against F2 for each vowel and voice type. The familiar triangle appears by itself.](images/ch_vowel_chart.png)
+
+*The vowel chart: F1 against F2 for each vowel and voice type. The familiar triangle appears by itself.*
+
+![A held chord while the vowel knob sweeps a, e, i, o, u and back, rendered by the real engine. The bright band that falls and rises is the second formant.](images/ch_vowel_sweep.png)
+
+*A held chord while the vowel knob sweeps a, e, i, o, u and back, rendered by the real engine. The bright band that falls and rises is the second formant.*
+
+## Where it stops
+
+Formant synthesis makes vowels, not words. Consonants are short noises and bursts that need their own models; and a plain filter bank has no input: it cannot copy a spoken sentence. Give it an input signal, measure the level in each band and drive the same bank from that, and you have a **channel vocoder**. That needs a second audio input; the tower's shields are output only (see chapter 15).
+
+> ### \[Pico 2 tower\] The choir
+>
+> `firmware/choir/` is the string machine's engine with a different voice and one different shared stage: 16 notes (pool 24), five shared formant filters, the ensemble, a soft limiter. Controls: VOWEL and VOICE (table position), SIZE (formant shift ±6 semitones, a bigger or smaller throat), BW (bandwidth 0.5x to 2x), BUZZ, BREATH, TILT, SUB, DET, TALK (the vowel follows a random vowel sequence), attack, release, vibrato and the ensemble. On the PC the engine's filter bank matches an independent analytic design to 0.00 dB for all 20 voice and vowel combinations; peaks land within 6 % of the table; a whispered 'i' has the spectrum of the vowel (correlation 0.998). The shared chain costs about 70 ns per sample and 16 notes about 180 ns (PC figures, relative).
+>
+> **Honest status:** it builds for the Pico and passes its host tests, but it has not been played on the tower. The vowel table is the widely used Csound one, typed in from memory, so levels and formant values may deserve tuning by ear.
+>
+> ![The choir's control panel on the LCD, a chord held.](images/ch_panel.png)
+>
+> *The choir's control panel on the LCD, a chord held.*
+
+**Chapter 11**
+
+# Speech chips, LPC and the Furby
+
+*Twelve numbers per ten milliseconds: a model of the vocal tract instead of a recording.*
+
+## Origins
+
+In 1978 Texas Instruments sold the Speak & Spell. It could say words from a few kilobytes of ROM, a thing that was impossible with recorded samples at the time. The trick was **linear predictive coding** (LPC): do not store the waveform, store the *filter* that the vocal tract was at each moment, plus whether it was buzzing or hissing and how loud. Later toys and arcade machines used the same idea; toys of that era used chips of this kind, and the metallic, slightly underwater quality of an LPC voice is what the Furby instrument below deliberately reproduces.
+
+LPC is the formant idea of chapter 10 made automatic. Instead of a human choosing five formant frequencies from a table, an algorithm looks at a few milliseconds of a real recording and finds the all-pole filter that best predicts each sample from the previous twelve. The filter's frequency response is a smooth envelope that follows the formants, and the part of the signal it cannot predict, the residual, is roughly a pulse train (voiced) or noise (unvoiced).
+
+![What a speech chip stores per second. LPC is more than 7 times smaller than 4-bit ADPCM and about 30 times smaller than 16-bit PCM.](images/n23_speech_rates.png)
+
+*What a speech chip stores per second. LPC is more than 7 times smaller than 4-bit ADPCM and about 30 times smaller than 16-bit PCM.*
+
+## Analysis: from sound to frames
+
+For every 10 ms the analysis windows a short stretch of the sound, computes its autocorrelation and solves for the filter with the **Levinson-Durbin** recursion. As a by-product the recursion produces twelve **reflection coefficients** k, each between -1 and 1. Those, rather than the direct filter coefficients, are what is stored, because they are bounded: if every |k| is below 1 the filter is guaranteed stable, and they quantise well. Alongside come the loudness (gain), the pitch of the voiced part and a voiced/unvoiced decision.
+
+![Left: one frame of a vowel. The thin line is its spectrum with the individual harmonics; the thick line is the 12-pole LPC envelope that follows the formants. Right: the twelve reflection coefficients that carry that envelope.](images/n22_lpc_envelope.png)
+
+*Left: one frame of a vowel. The thin line is its spectrum with the individual harmonics; the thick line is the 12-pole LPC envelope that follows the formants. Right: the twelve reflection coefficients that carry that envelope.*
+
+## Synthesis: the lattice
+
+Playback is the source-filter model run forwards. An **excitation** (a pulse train at the stored pitch when voiced, noise when not) feeds a **lattice filter**: twelve stages in a chain, each one a pair of multiplies and adds by one reflection coefficient. The lattice form has two virtues. It is stable for any |k| < 1, even while the coefficients change every frame, and interpolating the k values between frames gives smooth, click-free transitions. Because pitch (how often the pulses come) and the filter (the vocal tract) are separate, you can **change pitch without changing the vowel**, which a sampler cannot do without the chipmunk effect.
+
+```
+pulses / noise  x gain  ->  stage 12 -> ... -> stage 2 -> stage 1  ->  de-emphasis  ->  out
+                              k12                k2        k1
+```
+
+An old trick gives a free **formant** control: run the lattice a little faster or slower than the audio rate. All the resonances move together, up or down, while the pulse pitch stays where it was: a smaller or larger vocal tract. Another gives speed: advance through the frames faster or slower, and the words get quicker without getting higher.
+
+## Pico 2: the Furby sampler
+
+The *picomusic* Furby instrument plays an LPC ROM built from recordings of a real Furby (not included in the project: the sounds are the manufacturer's and are copyrighted, so a script downloads them from archive.org for the user and builds the ROM locally). Each frame is 15 bytes: gain, pitch, voicing and twelve reflection coefficients. At about 100 frames per second a second of speech costs about 1.5 KB, so 178 sounds fit comfortably in flash.
+
+> ### \[Pico 2 tower\] Four ways to play a chip
+>
+> - **Sounds:** one key per recorded sound, the keyboard as a wavetable of words, pitched by the key.
+> - **Syllables:** the sounds are cut at the gaps and dips into their syllables (an *ooh*, an *ah*, a *mai*) and each key plays one piece; a BANK knob pages through them. Cut up and reordered, as an original Furby does.
+> - **Choir:** one quote is selected with a knob and every key plays that quote **pitched to the key**, so a chord is a choir of Furbies. Only the shape of the original pitch contour is kept, scaled by a FLAT control.
+> - **Circuit bender:** the pitch wheel bends the pitch and, with a BNDR knob, makes the engine fail on purpose: freezing a frame, jumping, stuttering, playing a few frames backwards, a pitch dive, a formant jump, sample-and-hold crush, a dropout. One fault at a time, 15 to 270 ms long, with a probability that grows with the wheel's distance from centre.
+>
+> The voice is a 12-stage lattice stepped once per four audio samples at 44.1 kHz, with soft three-tap pulses, noise, de-emphasis and a DC blocker; pitch is computed in log2 with a fast exp2 so core 1 never calls libm. FORM is the lattice-rate trick above; SPEED moves only the frame position.
+>
+> ![Furby sampler panel, chord held in choir mode.](images/fu_panel.png)
+>
+> *Furby sampler panel, chord held in choir mode.*
+>
+> Button B switches to the **Furby screen**: eight small animated creatures, asleep until a voice starts, then waking and opening their mouths in time with it. Colour comes from a per-creature look table, size from the mean pitch and the FORM setting, and the screen shakes with bender glitches.
+>
+> ![The Furby screen drawn by the real display code (demo ROM).](images/fu_furbies.png)
+>
+> *The Furby screen drawn by the real display code (demo ROM).*
+
+## Nitty-gritty
+
+- **Gain by analysis-by-synthesis.** After the filter is found, the gain is fitted by running the synthesiser and comparing its output with the recording, which fixes the level errors that plain LPC leaves.
+- **Pitch** is tracked with a Viterbi search so that octave jumps are rare, and stored on a logarithmic scale (50 Hz times 2 to the power of q over 48).
+- **Pre-emphasis and the brightness shelf.** Speech analysed with a flat spectrum loses its highs, so the analysis uses pre-emphasis and the playback undoes it; a small shelf at about 3 kHz restores brightness (fitted on only six files, so a rough tuning).
+- **Limits.** LPC is poor at sounds that are not filtered pulses: purrs, burps and anything with a strong subharmonic come out weaker than the original. Twelve poles are enough for vowels, not for fine detail.
+
+> **Honest status:** the Furby sampler builds for the Pico (about 125 to 130 KB of flash with the demo ROM, about 526 KB with a full ROM) and passes its host tests, including a random-event torture test with two threads, an emulated display and the download script's logic. It has not been run on the hardware, the Pico's CPU load is not measured (a PC benchmark gives about 134 ns per sample for 12 voices, a relative figure) and the archive.org download step could not be tested from the sandbox. The Furby artwork is the project's own design.
+
+**Chapter 12**
+
 # Effects
 
 *Time, distortion and space: the parts that make a synth sound like a record.*
@@ -441,7 +557,7 @@ Distortion is a sudden gain change, so it creates harmonics without limit. Cures
 >
 > The piano's effects were extracted to a shared `stereo_fx.h`, which now serves the DX7 as well: **wah** (pedal or auto), **tremolo / auto-pan**, **chorus**, and a **reverb** of four damped feedback combs and two all-passes per channel with different lengths left and right. The input passes a 150 Hz high-pass (bass notes were exciting the comb resonances), and the wet level is made independent of reverb time. RT60 measures 0.44 s, 0.89 s and 5.56 s at the size knob's 0, 64 and 127. Bypass is bit-exact. The tonewheel has its own overdrive, vibrato, chorus and Leslie; the strings its ensemble; the synth and the bass their overdrive.
 
-**Chapter 11**
+**Chapter 13**
 
 # Real-time engineering on a microcontroller
 
@@ -472,7 +588,7 @@ On a chip without a floating-point unit (RP2040, many DSPs) engines are written 
 >
 > Concrete figures from the project documentation: the overdrive costs about 250 to 300 cycles per sample while on, the tonewheel's governor allows as many notes as fit under 80 % load, and on the PC the string machine's 16 notes cost 175 ns per sample against 51 ns for the shared chain alone. Real Pico numbers for most engines are the first thing to record on the CPU square. Treat PC benchmarks as relative.
 
-**Chapter 12**
+**Chapter 14**
 
 # What the engines sound like
 
@@ -488,7 +604,7 @@ These are spectrograms (time across, frequency up, brightness for level) of the 
 
 *The bass synth's own spectrogram: the ladder cutoff sweeping across a saw spectrum.*
 
-**Chapter 13**
+**Chapter 15**
 
 # What is missing, and what to build next
 
@@ -540,7 +656,7 @@ Multiply the signal by a recorded impulse response: cabinets, spring tanks, real
 
 ### Vocoder, formants and spectral processing
 
-Split a voice into 10 to 20 bands, measure each band's level, and impose it on a carrier; or shape a spectrum with formant filters for choir sounds.
+Split a voice into 10 to 20 bands, measure each band's level, and impose it on a carrier; or shape a spectrum with formant filters for choir sounds. The formant half is now built: see chapter 10 (the choir). The analysis half needs an audio input.
 
 **Fit: good.** A 16-band filter bank is a few hundred cycles per sample.
 
@@ -575,7 +691,7 @@ Zero-delay-feedback filters, component-level circuit models (wave digital filter
 - **Arpeggiator, chord memory and a shared step sequencer** on the melodic instruments; the drum and bass sequencers exist but are instrument-specific.
 - **Effects:** a stereo delay with tape-style modulated feedback, phaser, flanger, bit-crusher, a compressor, a 3-band EQ.
 - **Multi-timbral operation:** the tower runs one instrument at a time. Two or three light engines (a bass, a pad and a drum kit) on one Pico 2 would be a useful stretch, with the CPU governor sharing the budget.
-- **Voices and noises:** choir (formants), speech, sound effects.
+- **Voices and noises:** choir (formants, chapter 10) and an LPC speech-chip sampler (chapter 11) are built; text-to-speech, consonants and sound effects are not.
 
 ## A suggested order
 

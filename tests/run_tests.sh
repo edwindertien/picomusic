@@ -3,7 +3,7 @@
 # pico-sdk headers, and exercised by C++ and Python tests. Nothing here needs a Pico.
 #
 #   tests/run_tests.sh                 every instrument
-#   tests/run_tests.sh piano           one instrument  (tonewheel synth strings bass drums piano dx7)
+#   tests/run_tests.sh piano           one instrument  (tonewheel synth strings choir furby bass drums piano dx7)
 #   tests/run_tests.sh strings quick   extra arguments go to that instrument's own run_tests.sh
 #
 # Each suite was written for a flat project (src/, host_test/, tools/ ...). So for every run the firmware is STAGED into
@@ -11,7 +11,7 @@
 # piano the bank tool copied to tools/ and banks/. The suites run unchanged against the files you edit in firmware/.
 set -e
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-ALL="tonewheel synth strings bass drums piano dx7"
+ALL="tonewheel synth strings choir furby bass drums piano dx7"
 
 stage() {
   local i=$1 B=$ROOT/tests/.build/$1
@@ -19,11 +19,11 @@ stage() {
   cp -R "$ROOT/firmware/shared/." "$B/src/"
   cp -R "$ROOT/firmware/$i/." "$B/src/"
   cp -R "$ROOT/tests/$i" "$B/host_test"
-  if [ "$i" = piano ] || [ "$i" = dx7 -a -d "$ROOT/tools/$i" ]; then
+  if [ "$i" = piano ] || [ "$i" = furby ] || [ "$i" = dx7 -a -d "$ROOT/tools/$i" ]; then
     mkdir -p "$B/tools" "$B/banks" "$B/samples"
     (cd "$ROOT/tools/$i" && for f in $(ls -A); do case $f in banks|samples) ;; *) cp -R "$f" "$B/tools/";; esac; done)
-    [ -d "$ROOT/tools/$i/banks" ]   && cp -R "$ROOT/tools/$i/banks/."   "$B/banks/"
-    [ -d "$ROOT/tools/$i/samples" ] && cp -R "$ROOT/tools/$i/samples/." "$B/samples/"
+    if [ -d "$ROOT/tools/$i/banks" ];   then cp -R "$ROOT/tools/$i/banks/."   "$B/banks/";   fi      # (an `[ -d ] && cp` as the last line would end the script under set -e)
+    if [ -d "$ROOT/tools/$i/samples" ]; then cp -R "$ROOT/tools/$i/samples/." "$B/samples/"; fi
   fi
 }
 
