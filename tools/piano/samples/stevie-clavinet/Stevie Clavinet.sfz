@@ -1,0 +1,277 @@
+/////////////////////////////////////////////////////////////////////////////
+//// SFZ Definition File
+////-----------------------
+
+<group>
+
+ampeg_release=0.2
+<region> sample=flac/Clavinet54_f0.flac lokey=1 hikey=29 pitch_keycenter=29 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_f#0.flac key=30 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_g0.flac key=31 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_g#0.flac key=32 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_a0.flac key=33 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_a#0.flac key=34 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_b0.flac key=35 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_c1.flac key=36 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_c#1.flac key=37 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_d1.flac key=38 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_d#1.flac key=39 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_e1.flac key=40 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_f1.flac key=41 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_f#1.flac key=42 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_g1.flac key=43 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_g#1.flac key=44 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_a1.flac key=45 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_a#1.flac key=46 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_b1.flac key=47 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_c2.flac key=48 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_c#2.flac key=49 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_d2.flac key=50 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_d#2.flac key=51 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_e2.flac key=52 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_f2.flac key=53 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_f#2.flac key=54 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_g2.flac key=55 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_g#2.flac key=56 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_a2.flac key=57 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_a#2.flac key=58 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_b2.flac key=59 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_c3.flac key=60 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_c#3.flac key=61 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_d3.flac key=62 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_d#3.flac key=63 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_e3.flac key=64 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_f3.flac key=65 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_f#3.flac key=66 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_g3.flac key=67 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_g#3.flac key=68 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_a3.flac key=69 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_a#3.flac key=70 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_b3.flac key=71 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_c4.flac key=72 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_c#4.flac key=73 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_d4.flac key=74 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_d#4.flac key=75 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_e4.flac key=76 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_f4.flac key=77 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_f#4.flac key=78 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_g4.flac key=79 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_g#4.flac key=80 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_a4.flac key=81 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_a#4.flac key=82 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_b4.flac key=83 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_c5.flac key=84 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_c#5.flac key=85 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_d5.flac key=86 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_d#5.flac key=87 lovel=0 hivel=54
+<region> sample=flac/Clavinet54_e5.flac lokey=88 hikey=127 pitch_keycenter=88 lovel=0 hivel=54
+
+<region> sample=flac/Clavinet83_f0.flac lokey=1 hikey=29 pitch_keycenter=29 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_f#0.flac key=30 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_g0.flac key=31 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_g#0.flac key=32 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_a0.flac key=33 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_a#0.flac key=34 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_b0.flac key=35 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_c1.flac key=36 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_c#1.flac key=37 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_d1.flac key=38 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_d#1.flac key=39 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_e1.flac key=40 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_f1.flac key=41 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_f#1.flac key=42 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_g1.flac key=43 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_g#1.flac key=44 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_a1.flac key=45 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_a#1.flac key=46 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_b1.flac key=47 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_c2.flac key=48 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_c#2.flac key=49 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_d2.flac key=50 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_d#2.flac key=51 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_e2.flac key=52 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_f2.flac key=53 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_f#2.flac key=54 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_g2.flac key=55 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_g#2.flac key=56 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_a2.flac key=57 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_a#2.flac key=58 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_b2.flac key=59 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_c3.flac key=60 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_c#3.flac key=61 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_d3.flac key=62 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_d#3.flac key=63 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_e3.flac key=64 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_f3.flac key=65 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_f#3.flac key=66 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_g3.flac key=67 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_g#3.flac key=68 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_a3.flac key=69 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_a#3.flac key=70 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_b3.flac key=71 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_c4.flac key=72 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_c#4.flac key=73 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_d4.flac key=74 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_d#4.flac key=75 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_e4.flac key=76 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_f4.flac key=77 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_f#4.flac key=78 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_g4.flac key=79 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_g#4.flac key=80 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_a4.flac key=81 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_a#4.flac key=82 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_b4.flac key=83 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_c5.flac key=84 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_c#5.flac key=85 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_d5.flac key=86 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_d#5.flac key=87 lovel=55 hivel=83
+<region> sample=flac/Clavinet83_e5.flac lokey=88 hikey=127 pitch_keycenter=88 lovel=55 hivel=83
+
+<region> sample=flac/Clavinet106_f0.flac lokey=1 hikey=29 pitch_keycenter=29 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_f#0.flac key=30 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_g0.flac key=31 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_g#0.flac key=32 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_a0.flac key=33 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_a#0.flac key=34 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_b0.flac key=35 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_c1.flac key=36 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_c#1.flac key=37 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_d1.flac key=38 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_d#1.flac key=39 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_e1.flac key=40 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_f1.flac key=41 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_f#1.flac key=42 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_g1.flac key=43 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_g#1.flac key=44 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_a1.flac key=45 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_a#1.flac key=46 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_b1.flac key=47 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_c2.flac key=48 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_c#2.flac key=49 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_d2.flac key=50 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_d#2.flac key=51 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_e2.flac key=52 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_f2.flac key=53 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_f#2.flac key=54 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_g2.flac key=55 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_g#2.flac key=56 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_a2.flac key=57 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_a#2.flac key=58 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_b2.flac key=59 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_c3.flac key=60 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_c#3.flac key=61 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_d3.flac key=62 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_d#3.flac key=63 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_e3.flac key=64 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_f3.flac key=65 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_f#3.flac key=66 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_g3.flac key=67 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_g#3.flac key=68 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_a3.flac key=69 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_a#3.flac key=70 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_b3.flac key=71 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_c4.flac key=72 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_c#4.flac key=73 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_d4.flac key=74 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_d#4.flac key=75 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_e4.flac key=76 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_f4.flac key=77 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_f#4.flac key=78 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_g4.flac key=79 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_g#4.flac key=80 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_a4.flac key=81 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_a#4.flac key=82 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_b4.flac key=83 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_c5.flac key=84 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_c#5.flac key=85 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_d5.flac key=86 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_d#5.flac key=87 lovel=84 hivel=106
+<region> sample=flac/Clavinet106_e5.flac lokey=88 hikey=127 pitch_keycenter=88 lovel=84 hivel=106
+
+<region> sample=flac/Clavinet127_f0.flac lokey=1 hikey=29 pitch_keycenter=29 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_f#0.flac key=30 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_g0.flac key=31 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_g#0.flac key=32 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_a0.flac key=33 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_a#0.flac key=34 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_b0.flac key=35 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_c1.flac key=36 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_c#1.flac key=37 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_d1.flac key=38 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_d#1.flac key=39 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_e1.flac key=40 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_f1.flac key=41 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_f#1.flac key=42 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_g1.flac key=43 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_g#1.flac key=44 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_a1.flac key=45 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_a#1.flac key=46 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_b1.flac key=47 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_c2.flac key=48 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_c#2.flac key=49 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_d2.flac key=50 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_d#2.flac key=51 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_e2.flac key=52 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_f2.flac key=53 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_f#2.flac key=54 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_g2.flac key=55 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_g#2.flac key=56 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_a2.flac key=57 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_a#2.flac key=58 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_b2.flac key=59 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_c3.flac key=60 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_c#3.flac key=61 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_d3.flac key=62 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_d#3.flac key=63 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_e3.flac key=64 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_f3.flac key=65 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_f#3.flac key=66 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_g3.flac key=67 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_g#3.flac key=68 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_a3.flac key=69 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_a#3.flac key=70 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_b3.flac key=71 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_c4.flac key=72 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_c#4.flac key=73 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_d4.flac key=74 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_d#4.flac key=75 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_e4.flac key=76 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_f4.flac key=77 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_f#4.flac key=78 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_g4.flac key=79 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_g#4.flac key=80 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_a4.flac key=81 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_a#4.flac key=82 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_b4.flac key=83 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_c5.flac key=84 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_c#5.flac key=85 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_d5.flac key=86 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_d#5.flac key=87 lovel=107 hivel=127
+<region> sample=flac/Clavinet127_e5.flac lokey=88 hikey=127 pitch_keycenter=88 lovel=107 hivel=127
+
+<group> trigger=release loop_mode=one_shot amp_veltrack=.75 rt_decay=6
+fxsend1=100
+<region> sample=flac/2_Er.flac pitch_keycenter=e1 hikey=f1
+<region> sample=flac/2_Abr.flac pitch_keycenter=g#1 lokey=f#1 hikey=a1
+<region> sample=flac/3_Cr.flac pitch_keycenter=c2 lokey=a#1 hikey=c#2
+<region> sample=flac/3_Er.flac pitch_keycenter=e2 lokey=d2 hikey=f2
+<region> sample=flac/3_Abr.flac pitch_keycenter=g#2 lokey=f#2 hikey=a2
+<region> sample=flac/4_Cr.flac pitch_keycenter=c3 lokey=a#2 hikey=c#3
+<region> sample=flac/4_Er.flac pitch_keycenter=e3 lokey=d3 hikey=f3
+<region> sample=flac/4_Abr.flac pitch_keycenter=g#3 lokey=f#3 hikey=a3
+<region> sample=flac/5_Cr.flac pitch_keycenter=c4 lokey=a#3 hikey=c#4
+<region> sample=flac/5_Er.flac pitch_keycenter=e4 lokey=d4 hikey=f4
+<region> sample=flac/5_Abr.flac pitch_keycenter=g#4 lokey=f#4 hikey=a4
+<region> sample=flac/6_Cr.flac pitch_keycenter=c5 lokey=a#4 hikey=c#5
+<region> sample=flac/6_Er.flac pitch_keycenter=e5 lokey=d5 hikey=f5
+<region> sample=flac/6_Abr.flac pitch_keycenter=g#5 lokey=f#5 hikey=a5
+<region> sample=flac/7_Cr.flac pitch_keycenter=c6 lokey=a#5
+
+// Sfizz only.  With Aria, just use CC91, or the controls page reverb slider
+<effect>
+    type=fverb
+    reverb_input=100
+    reverb_dry=100
+    reverb_wet=0 // set nonzero for baked in reverb
+    // reverb_wet_oncc91=100 // doesn't work
+

@@ -3,7 +3,7 @@
 # pico-sdk headers, and exercised by C++ and Python tests. Nothing here needs a Pico.
 #
 #   tests/run_tests.sh                 every instrument
-#   tests/run_tests.sh piano           one instrument  (tonewheel synth strings choir furby bass drums piano dx7)
+#   tests/run_tests.sh piano           one instrument  (tonewheel synth strings choir furby bass ms20 drums piano dx7 physmod omni sdrums waveguide)
 #   tests/run_tests.sh strings quick   extra arguments go to that instrument's own run_tests.sh
 #
 # Each suite was written for a flat project (src/, host_test/, tools/ ...). So for every run the firmware is STAGED into
@@ -11,7 +11,7 @@
 # piano the bank tool copied to tools/ and banks/. The suites run unchanged against the files you edit in firmware/.
 set -e
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-ALL="tonewheel synth strings choir furby bass drums piano dx7"
+ALL="tonewheel synth strings choir furby bass ms20 drums piano dx7 physmod omni sdrums waveguide"
 
 stage() {
   local i=$1 B=$ROOT/tests/.build/$1

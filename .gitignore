@@ -8,7 +8,13 @@ __pycache__/
 *.uf2
 tests/*/build_*
 .DS_Store
-tools/piano/samples/jRhodes3c
-tools/piano/samples/salamander-flac
-tools/piano/samples/stevie-clavinet
 
+# Furby: your own ROM (copyrighted sounds), the downloaded samples and the key listing
+firmware/furby/furby_rom_user.h
+tools/furby/samples/
+tools/furby/keys.txt
+tools/furby/preview/
+
+# sampled drum machine: user ROM and downloaded samples (never committed)
+firmware/sdrums/sdrums_rom_user.h
+tools/sdrums/samples/

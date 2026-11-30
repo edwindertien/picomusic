@@ -1,13 +1,13 @@
 # picomusic
 
-**Nine instruments on one Raspberry Pi Pico 2 platform: a tonewheel organ, an analog synthesizer, a string machine, a bass synthesizer with step sequencer, a drum machine, a sampled piano, a six-operator FM (DX7) synthesizer, a formant (choir) synthesizer and an LPC speech-chip sampler (Furby).** One repository, one hardware "tower", one `platformio.ini`: you pick the instrument by picking the PlatformIO environment.
+**Fourteen instruments on one Raspberry Pi Pico 2 platform: a tonewheel organ, an analog synthesizer, a string machine, a bass synthesizer with step sequencer, a drum machine, a sampled piano, a six-operator FM (DX7) synthesizer, a formant (choir) synthesizer, an LPC speech-chip sampler (Furby) an MS-20 style mono synthesizer a physical-modelling piano / Wurlitzer / Rhodes / clavinet an ARP Omni style ensemble (strings, brass, bass section, phaser) a sampled drum machine with gated reverb and plucked and bowed waveguide strings.** One repository, one hardware "tower", one `platformio.ini`: you pick the instrument by picking the PlatformIO environment.
 
 ![The tower: Pico 2, USB shield, Pico-Audio and Pico-LCD-1.14 stacked in a printed holder](docs/common/tower_stack.jpg)
 
 *Every instrument runs on the same tower: Pico 2 at the bottom, the USB shield (the PCB in this repository: MIDI in and USB host), the Waveshare Pico-Audio shield, and the Waveshare Pico-LCD-1.14 on top.*
 
 ```bash
-pio run -e piano -t upload        # or tonewheel / synth / strings / choir / furby / bass / drums / dx7
+pio run -e piano -t upload        # or tonewheel / synth / strings / choir / furby / bass / ms20 / drums / dx7 / physmod / omni / sdrums / waveguide
 ```
 
 | Instrument | Environment | What it is | Polyphony | Played with | Flash / RAM used |  Pre-listen |
@@ -18,6 +18,11 @@ pio run -e piano -t upload        # or tonewheel / synth / strings / choir / fur
 | [Choir (formant synthesizer)](#12-choir) | `choir` | sung vowels a-e-i-o-u from saws and five formant filters, four voice types, breath, random-vowel talk, ensemble | 16 notes (pool 24) | AKAI MPK mini | 107 KB / 119 KB RAM | [mp3](audio/demo_choir.mp3) |
 | [Furby (LPC speech-chip sampler)](#13-furby) | `furby` | one key per stored sound or per syllable, or one quote played as a polyphonic choir (12-pole LPC frames), pitch / formant / speed / monotone controls, build the ROM from your own WAVs | 12 sounds (pool 16) | AKAI MPK mini | 121 KB / 125 KB RAM (demo ROM) | (needs your own ROM) |
 | [Bass synthesizer + sequencer](#8-bass-synthesizer-and-sequencer) | `bass` | Moog-style: three oscillators + sub + noise, exact ladder, 303-style step sequencer | mono | AKAI MPK mini | 159 KB / 105 KB RAM | [mp3](audio/demo_bass.mp3) |
+| [MS-20 style synthesizer](#14-ms-20-synthesizer) | `ms20` | two oscillators + ring mod + noise, series high-pass and low-pass filters that scream and self-oscillate, MG with sample & hold, two envelopes, portamento, 16 x 16 step sequencer | mono | AKAI MPK mini | 164 KB / 107 KB RAM | [mp3](audio/demo_ms20.mp3) |
+| [PhysMod piano, Wurlitzer, Rhodes, clavinet](#15-physical-modelling) | `physmod` | computed, not sampled: waveguide piano and clavinet strings, modal Wurlitzer and Rhodes with a pickup nonlinearity, ten patches, the piano's effects | 8 notes (pool 10) | AKAI MPK mini | 118 KB / 341 KB RAM | [mp3](audio/demo_physmod.mp3) |
+| [Omni ensemble](#16-omni) | `omni` | strings + brass + bass section layered on one keyboard with a split, string-machine ensemble and a six-stage phaser, seven patches | 12 notes (pool 18) | AKAI MPK mini | 109 KB / 121 KB RAM | [mp3](audio/demo_omni.mp3) |
+| [Sampled drum machine](#17-sampled-drums) | `sdrums` | the drum machine with samples from flash (kits, tune, decay, tone) and a gated reverb for the snare; real kits built locally | — | AKAI MPK mini pads | 1.31 MB (31 %) / 221 KB RAM | [mp3](audio/demo_sdrums.mp3) |
+| [Waveguide strings](#18-waveguide) | `waveguide` | one digital-waveguide string, plucked (nylon, steel, harp, banjo, bass) or bowed (violin, cello, double bass, pad) with a friction model, body, the piano's effects | 8 notes (pool 10) | AKAI MPK mini (K1 / mod wheel = pick hardness or bow pressure) | 116 KB / 251 KB RAM | [mp3](audio/demo_waveguide.mp3) |
 | [Drum machine + sequencer](#9-drum-machine-and-sequencer) | `drums` | 808-style voices, grid / pattern / song pages, swing, MIDI clock | — | AKAI MPK mini pads | 154 KB / 123 KB RAM | [mp3](audio/demo_drums.mp3) |
 | [Sampled piano](#10-sampled-piano) | `piano` | Salamander grand (and Rhodes, clavinet) as 4-bit ADPCM in flash, wah / tremolo-pan / chorus / reverb | 24 notes (pool 32) | AKAI MPK mini | 2.97 MB (74 %) / 162 KB RAM | [mp3](audio/demo_piano.mp3) |
 | [DX7 FM synthesizer](#11-dx7-fm-synthesizer) | `dx7` | six sine operators, the 32 DX7 algorithms, DX7 SysEx banks, the piano's effects | 12 notes (pool 16) | AKAI MPK mini | 113 KB / 211 KB RAM | [mp3](audio/demo_dx7.mp3) |
@@ -26,7 +31,7 @@ pio run -e piano -t upload        # or tonewheel / synth / strings / choir / fur
 
 ## Where things stand
 
-Seven instruments (all but the choir and the Furby) build and have been **tested and confirmed working on the hardware** (tower: Pico 2, USB shield, audio shield, LCD shield). The tonewheel organ is the only one that has been built with its own keyboard (it also plays from an AKAI MPK mini, see its *AKAI knob map*); the others have been interfaced and tested mostly with an **AKAI MPK mini** on the USB host port. Errors are left that have not been chased yet (see [Known issues](#17-known-issues-and-what-is-next)); most of the numbers in this document (timing, levels, pitch, polyphony, protocol behaviour) were measured on a PC by compiling the real firmware sources against mocks (see [Testing](#14-testing)), **not** on the Pico. The DX7 is new in this repository; it has been played on the tower and works. **The choir and the Furby sampler are newer still: they build and pass their host tests, but have not been played on the tower yet.**
+Seven instruments (all but the choir, the Furby, the MS-20, PhysMod, the Omni, the sampled drum machine and the waveguide strings) build and have been **tested and confirmed working on the hardware** (tower: Pico 2, USB shield, audio shield, LCD shield). The tonewheel organ is the only one that has been built with its own keyboard (it also plays from an AKAI MPK mini, see its *AKAI knob map*); the others have been interfaced and tested mostly with an **AKAI MPK mini** on the USB host port. Errors are left that have not been chased yet (see [Known issues](#22-known-issues-and-what-is-next)); most of the numbers in this document (timing, levels, pitch, polyphony, protocol behaviour) were measured on a PC by compiling the real firmware sources against mocks (see [Testing](#19-testing)), **not** on the Pico. The DX7 is new in this repository; it has been played on the tower and works. **The choir, the Furby sampler, the MS-20 synthesizer, PhysMod, the Omni, the sampled drum machine and the waveguide strings are newer still: they build and pass their host tests, but have not been played on the tower yet.**
 
 ## Listen first
 
@@ -35,6 +40,11 @@ Each demo is rendered offline by the *real engine* on a PC (before the DAC, so i
 | Instrument | File | Length |
 |---|---|---|
 | Bass synthesizer | [`audio/demo_bass.mp3`](audio/demo_bass.mp3) | 37 s, Moog bass groove, acid line, sub pulse, swung pluck |
+| Omni ensemble | [`audio/demo_omni.mp3`](audio/demo_omni.mp3) | 44 s, strings under the phaser, Phase swirl, brass stabs, strings + brass, bass + strings, synth bass (`tests/omni/render.cpp`) |
+| Sampled drum machine | [`audio/demo_sdrums.mp3`](audio/demo_sdrums.mp3) | 28 s, three demo patterns on the two synthesised demo kits, gated reverb on the snare (`tests/sdrums/render_demo.cpp`) |
+| Waveguide strings | [`audio/demo_waveguide.mp3`](audio/demo_waveguide.mp3) | 54 s: nylon guitar arpeggios, strummed steel guitar, harp, banjo roll, plucked bass, a violin melody, a cello in fifths and a bowed pad chord (`tests/waveguide/render.cpp`) |
+| PhysMod piano / Wurlitzer / Rhodes / clavinet | [`audio/demo_physmod.mp3`](audio/demo_physmod.mp3) | 38 s, the four models in turn, then pedal chords (`tests/physmod/render.cpp`) |
+| MS-20 style synthesizer | [`audio/demo_ms20.mp3`](audio/demo_ms20.mp3) | 40 s, Screamer groove, low-pass sweep through the peak, wobble, zap, ring-modulated lead (`tests/ms20/render_demo.py`) |
 | Drum machine | [`audio/demo_drums.mp3`](audio/demo_drums.mp3) | 39 s |
 | String machine | [`audio/demo_strings.mp3`](audio/demo_strings.mp3) | 41 s, ensemble chords, violins with pedal, cello + bass, pizzicato |
 | Sampled piano | [`audio/demo_piano.mp3`](audio/demo_piano.mp3) | 32 s |
@@ -59,10 +69,15 @@ Each demo is rendered offline by the *real engine* on a PC (before the DAC, so i
 11. [DX7 FM synthesizer](#11-dx7-fm-synthesizer)
 12. [Choir (formant synthesizer)](#12-choir)
 13. [Furby (LPC speech-chip sampler)](#13-furby)
-14. [Testing](#14-testing)
-15. [Tools and hardware files](#15-tools-and-hardware-files)
-16. [Repository layout, licences and credits](#repository-layout)
-17. [Known issues and what is next](#17-known-issues-and-what-is-next)
+14. [MS-20 style synthesizer](#14-ms-20-synthesizer)
+15. [Physical-modelling piano, Wurlitzer, Rhodes, clavinet](#15-physical-modelling)
+16. [Omni: strings, brass, bass section, phaser](#16-omni)
+17. [Sampled drum machine (gated reverb)](#17-sampled-drums)
+18. [Waveguide strings (plucked and bowed)](#18-waveguide)
+19. [Testing](#19-testing)
+20. [Tools and hardware files](#20-tools-and-hardware-files)
+21. [Repository layout, licences and credits](#repository-layout)
+22. [Known issues and what is next](#22-known-issues-and-what-is-next)
 
 
 ---
@@ -2399,12 +2414,501 @@ On a PC 12 voices cost about 130 ns per sample (relative figure only: the Pico h
 | `tools/furby/fetch_furbysounds.py` | downloads the archive.org item and builds the ROM in one command |
 | `tools/furby/build_rom.py`, `furbylpc.py`, `rom_format.py`, `make_demo_rom.py` | the ROM tool: analysis, packer, demo ROM |
 
-<a id="14-testing"></a>
-## 14. Testing
+<a id="14-ms-20-synthesizer"></a>
+## 14. MS-20 style synthesizer
+
+**Environment:** `pio run -e ms20 -t upload` (and `ms20_nohost`) &nbsp;·&nbsp; **Sources:** `firmware/ms20/` &nbsp;·&nbsp; **Tests:** `tests/run_tests.sh ms20`
+&nbsp;·&nbsp; **Listen:** [`audio/demo_ms20.mp3`](audio/demo_ms20.mp3)
+
+A mono synthesizer in the spirit of the Korg MS-20: two oscillators (with a ring modulator) and noise, a **high-pass and a low-pass filter in series, each with its own PEAK that can scream and self-oscillate**, a modulation generator (MG) with sample & hold, two envelope generators (EG1 for pitch and filters, EG2 for the amplifier), portamento, and the 16 x 16-step sample-exact sequencer, storage and display of the bass synthesizer.
+
+> **Status (November 2026): builds and passes its host tests; NOT yet played on the tower.** Everything below was measured on a PC against the real firmware sources. It is a *sound model, not a circuit copy*: the filters are two 12 dB/octave state-variable filters with a saturating damping term, and the parameter ranges (EG1 and EG2 behaviour, MG depths, filter ranges) were set from memory of how the MS-20 behaves, not measured against a real one. The demo has not been listened to by the author of the firmware. Voicing, the PEAK law and the CPU load on the Pico are the first things to check by ear and by the CPU square.
+
+![OSC page](docs/ms20/panel_osc.png)
+
+Listen to what the engine renders: [`audio/demo_ms20.mp3`](audio/demo_ms20.mp3) (40 s, mono: a Screamer groove, a low-pass sweep through the screaming peak, Wobble, Zap, a ring-modulated lead).
+
+![spectrogram](docs/ms20/demo_spectrogram.png)
+
+### Signal path
+
+`VCO1 + VCO2 (or VCO1 x VCO2 ring) + noise` -> **HPF** -> **LPF** -> **EG2 amplifier** -> volume and limiter.
+
+* **VCO1**: saw, triangle, square or pulse (width = PW); octave -1..+2. **VCO2**: saw, square, triangle or **ring modulator** (VCO1 x VCO2); octave -1..+2, pitch +-12 semitones (64 = unison). All oscillators are PolyBLEP band-limited.
+* **MG**: triangle, saw, square or sample & hold, 0.1 to 60 Hz. It can modulate pitch (0-12 semitones), pulse width and **both filter cutoffs** (0-4 octaves) at once.
+* **EG1** (delay, attack, hold-while-gate, release) modulates pitch (+-24 semitones) and both cutoffs (+-6 octaves, bipolar: 64 = none). **EG2** (attack, decay, sustain, release) shapes the amplifier.
+* **Filters**: two 12 dB/octave state-variable filters (TPT). PEAK 0 is Butterworth (flat); above about 96 % they ring and at the top they **self-oscillate**. A small `k + 0.4 s1^2` damping term (a van der Pol limiter) keeps self-oscillation bounded and in tune. Cutoffs track the keyboard by KEY.
+* **Portamento** always glides while a note sounds; overlapping (legato) notes do not retrigger the envelopes. There is no velocity and no accent, as on the original.
+
+![filters](docs/ms20/filters.png)
+
+*Measured on the firmware filter: PEAK from Butterworth up to near self-oscillation, high-pass at 500 Hz and low-pass at 2 kHz.*
+
+### First power-on checklist
+
+1. **Banner.** Serial monitor at 115200: `=== MS-20 Synth ===` and the audio shield name.
+2. **Sound.** `on 48`, then `off 48`. Try `patch 0` (Screamer) and `set lpk 127`: the low-pass should whistle at its cutoff; `set lpf 60` moves the whistle.
+3. **Keys.** Play the MPK; `log notes` shows each key.
+4. **Sequencer.** `play`: the demo groove loops. Press A to stop.
+5. **CPU square** (top right) should stay green. The PC worst case is 16 ns/sample; the real Pico figure is the first number to record.
+6. **MIDI clock.** Setup page -> SYNC -> MIDI CLOCK, start your DAW.
+
+### Controls
+
+**A** tap = play / stop. **A held 0.6 s** = step-write on / off. **B** = next page (OSC -> FILT -> SEQ -> SETUP). The joystick works as on the bass synthesizer.
+
+| Page | Knobs |
+|---|---|
+| OSC | WAV1, PW, OCT1, WAV2, OCT2, PIT2, MIX1, MIX2 / NOIS, MG-R, MG-W, M>P, M>PW, M>F, E1>P, PORT |
+| FILT | HPF, HPK, LPF, LPK, KEY, E1>L, E1>H, GATE / E1-D, E1-A, E1-R, E2-A, E2-D, E2-S, E2-R, VOL / BPM, SWNG |
+
+![FILT page](docs/ms20/panel_filt.png)
+
+![SEQ page](docs/ms20/panel_seq.png)
+
+![SETUP page](docs/ms20/panel_setup.png)
+
+### Patches
+
+Four, selected by program change 0-3 or SETUP -> PATCH: **Screamer** (saw, high-pass and low-pass both peaking, EG1 snap), **Zap** (EG1 pitch drop plus a filter sweep), **Wobble** (MG on both cutoffs) and **Ring lead** (VCO2 as ring modulator with portamento). Levels are matched to -21 dB RMS.
+
+### The sequencer
+
+The bass synthesizer's: runs on core 1 and counts samples, 16 patterns x 16 steps, per-step gate and slide (slide = legato into the next note, with portamento), swing 50-75 %, pattern change at the bar line, transpose from the keys, step-write, MIDI clock (24 ppqn). The step *accent* flag can still be set but **does nothing** in this voice. Four demo patterns ship in the box.
+
+### MIDI
+
+| Message | Does |
+|---|---|
+| notes | mono keyboard (velocity ignored) |
+| pitch bend | +-2 semitones |
+| CC 1-8 (AKAI K1-K8) | K1 LPF, K2 LPK, K3 HPF, K4 HPK, K5 PORT, K6 MG-R, K7 VOLUME, K8 E1>L |
+| CC 74 / 71 / 7 / 5 | LPF / LPK / volume / portamento (the standard numbers) |
+| CC 14-35, 52-60, 72-75 | every other parameter, see `PARAM_INFO` in `ms20_params.h` |
+| CC 64 / 120 / 123 | sustain pedal / all sound off / all notes off |
+| program change 0-3 | patch |
+| clock, start, continue, stop | transport |
+
+### Serial console
+
+`help` lists everything. Useful: `log notes`, `grid`, `params`, `set lpf 70`, `patch 2`, `step 3 D#2s` (step 3 = D#2, slide; `step 4 .` = rest), `write on`, `bpm 97.5`, `save`, `load`, `demo`, `stat`.
+
+### Testing
+
+`tests/ms20/run_tests.sh` builds and runs every suite against the real sources with AddressSanitizer + UBSan:
+
+| Suite | Checks | Covers |
+|---|---|---|
+| `test_dsp.py` | 71 | pitch, waveforms and PolyBLEP, ring modulator, filters against the analytic response (worst 0.04 dB), slopes, **self-oscillation within 15 cents (163 Hz to 3.8 kHz)**, MG waves and depths, EG1 and EG2 timing, portamento, legato, stability |
+| `test_seq.py` | 39 | sample-exact timing, gate, swing, slide, rests, START / CONTINUE, pattern queue, transpose, step-write, MIDI clock, CCs, panic |
+| `test_engine.cpp` | 119 | parameters, random key operations against a reference model, save image + corruption, 250,000-event torture, two-thread race, extremes |
+| `test_storage.cpp`, `test_lcd.cpp`, `test_midi.cpp`, `test_audio.py` | | flash wrapper, every page painted, MIDI parser (omni and channel 10), the audio driver through a PIO emulator |
+
+Bugs the tests found: the filter states ran away at full PEAK (fixed by the van der Pol damping and clamped integrators), self-oscillation was badly detuned by state saturation, and the first panel layout overlapped the status block.
+
+**Performance** (`tests/ms20/bench.cpp`, x86 -O2, *relative*): idle 2.1 ns/sample; Screamer 15.9 ns; **worst case 16 ns**; the demo pattern 9.4 ns. Pico build: **164 KB flash, 107 KB RAM (20 %)**.
+
+### Known limitations
+
+* **Not played on the tower yet; voicing and CPU unmeasured on the Pico.** All ranges are from memory of the MS-20, not measured against one.
+* The filters are a *model*: no circuit-level behaviour (the original's Sallen-Key diode distortion is imitated only by the damping term), and no oversampling, so aliasing is possible with the PEAKs high on high notes.
+* No external signal processor input, no patch panel, no velocity or accent; one voice only.
+* Same limits as the bass synthesizer for USB host, flash saving and external clock jitter.
+
+### Source files (`firmware/ms20/`)
+
+| file | what it is |
+|---|---|
+| `ms20_dsp.h` | oscillators (PolyBLEP), state-variable filter, envelopes, noise, limiter. Core 1, no libm |
+| `ms20_voice.h` | the one voice: VCO1, VCO2 / ring, noise, HPF, LPF, MG, EG1, EG2, portamento |
+| `ms20_manager.h` | mono key handling, patches, 16 x 16-step sequencer, transport |
+| `ms20_params.h` | the 34 parameters, value mappings, patches, demo patterns |
+| `ms20_storage.h` | save / load to flash (LittleFS) |
+| `ms20_tables.{h,cpp}` | tan and exp2 tables built once at boot |
+| `lcd.cpp`, `lcd.h`, `main.cpp`, `midi_handler.h`, `config.h` | panel, entry point, MIDI parser, settings |
+
+---
+
+<a id="15-physical-modelling"></a>
+## 15. Physical-modelling electric and acoustic piano (PhysMod)
+
+**Environment:** `pio run -e physmod -t upload` (and `physmod_nohost`) &nbsp;·&nbsp; **Sources:** `firmware/physmod/` &nbsp;·&nbsp; **Tests:** `tests/run_tests.sh physmod`
+&nbsp;·&nbsp; **Listen:** [`audio/demo_physmod.mp3`](audio/demo_physmod.mp3)
+
+Four keyboard instruments **computed, not sampled**: an acoustic **piano** and a **clavinet** as digital-waveguide strings, and a **Wurlitzer** and a **Rhodes** as banks of resonating modes with a pickup nonlinearity. No sample data is stored: flash use is 118 KB, RAM 341 KB (65 %).
+
+> **Status (November 2026): builds and passes its host tests; NOT yet played on the tower, and not yet listened to by the author of the firmware.** Everything below was measured on a PC against the real firmware sources: pitch, decay times and levels were measured and match the design; how it *sounds* has only been judged from spectrograms and numbers. The CPU load on the Pico is unmeasured (the PC benchmark is relative only). Voicing (the constants for hardness, inharmonicity, bark, the body resonances) is first-guess and is the first thing to tune by ear.
+
+![Piano page](docs/physmod/panel_piano.png)
+
+Listen to what the engine renders: [`audio/demo_physmod.mp3`](audio/demo_physmod.mp3) (38 s, stereo: the four models in turn, then chords with the pedal).
+
+![spectrogram](docs/physmod/demo_spectrogram.png)
+
+### How the models work
+
+**Piano and clavinet: a string.** Each note builds a delay line the length of one period, closed in a loop with a tuning all-pass, two identical dispersion all-passes and a one-pole low-pass. The hammer is a short Hertzian contact pulse (its width falls with HARD and with velocity), injected twice, a strike-position distance apart (the comb of the strike position). It is a pulse model, **not** a full nonlinear hammer-string simulation.
+
+* **Tuning:** the delay line plus the all-pass fractions are solved so the fundamental lands on the key's frequency (worst deviation 0.00 cents for the piano).
+* **Stiffness:** the dispersion all-passes are solved numerically so the 6th partial sounds at `k f0 sqrt(1 + B k^2)`, with B growing towards the bass and the treble; INHA scales it (x1/16 to x15).
+* **Decay:** the loss filter is fitted so the fundamental dies in the T60 set by DECAY (longer in the bass) and the partial at 4 kHz or above dies in a fraction of that set by TONE. The fundamental's measured T60 is within 1-3 % of the design for keys 36-96.
+* **Unison:** 1 string below key 36, 2 below key 48, 3 above, detuned by DETU (0 to 12 cents); that gives the beating.
+* **Damper:** the release is a faster loss; the sustain pedal holds it off.
+* **BARK (piano):** a shared soundboard, three resonators at 95, 210 and 440 Hz.
+* **Clavinet:** one string, a short hammer, a pickup-position comb (POS) and saturation (BARK).
+
+**Wurlitzer and Rhodes: modes.** Five resonators per note: the fundamental, its twin (the second mode of the tine or reed), and three upper modes (about 6.3, 17.6 and 34 times the fundamental; the Rhodes tine is a little different) that die much faster. TONE brightens the upper modes, POS sets the bell mode, INHA stretches the partial ratios, DETU sets the twin's detune. The signal then goes through the **pickup nonlinearity** `u / (1 - c u)`, whose strength BARK sets: soft notes are clean, hard notes bark.
+
+### Controls
+
+| Knob (AKAI) | CC | Piano | Wurlitzer / Rhodes | Clavinet |
+|---|---|---|---|---|
+| HARD (K1) | 73, 1 | hammer hardness | reed/tine hit hardness | hammer hardness |
+| DECY (K2) | 72 | decay time | decay time | decay time |
+| TONE (K3) | 74 | high-frequency decay (brightness) | upper-mode level | high-frequency decay |
+| POS (K4) | 75 | strike position | bell mode | pickup position |
+| DETU (K5) | 21 | unison detune | twin detune | (none) |
+| INHA (-) | 22 | inharmonicity | partial stretch | inharmonicity |
+| BARK (K6) | 23 | soundboard | pickup drive (bark) | saturation |
+| VOL (K7) | 7 | volume | volume | volume |
+| REV (K8) | 91 | reverb | reverb | reverb |
+
+Page 2 is the piano's effects chain: WAH 80, WPOS 11, WLFO 81, TREM 82, TRATE 83, CHOR 93, REV 91, RSIZE 84. A patch loads the model and the first seven knobs, never VOL or the effects. The ten patches: **Grand, Bright grand, Upright, Honky-tonk, Wurly 200A, Wurly bark, Rhodes Mk I, Rhodes bell, Clav D6, Clav funk**. Program change or the B button selects the patch; A is the sustain pedal. Pitch bend is ignored. There is no una corda pedal.
+
+### Polyphony, levels
+
+8 notes in a pool of 10 voices (16 KB each); a stolen voice fades out in 14 control ticks. Core 0 builds every note (all the `sin`, `exp`, `pow` and the numerical solving) and hands it to core 1 as a block of coefficients through a 64-deep ring; core 1 only adds and multiplies, with no libm and no allocation. Levels are matched across the keyboard with a table measured by `calibrate.cpp` (target RMS 0.06 over 0.3 s at velocity 100); the clavinet is set 9 dB lower because its pluck is spiky.
+
+### Serial console
+
+`stat`, `params`, `patch N`, `voice`, `on KEY VEL`, `off KEY`, `pedal 0|1`, `cc N V`, `set hard 90`, `panic`, `log`.
+
+### Testing
+
+`tests/run_tests.sh physmod` builds the real sources for the PC with AddressSanitizer and UBSan:
+
+| Suite | Checks | Covers |
+|---|---|---|
+| `test_physmod.cpp` | 184 | the filter formulas against the transfer functions, tuning (piano and Wurlitzer 0.00, Rhodes 0.15, clavinet 2.06 cents worst), stiffness, decay law against design, hammer, strike position, unison beating, dampers, reeds, bark, clavinet, voices and stealing, patches, extreme parameters, MIDI, a torture run and a two-thread race |
+| `render_panel.cpp` | | every page painted (smoke test and the panel pictures) |
+| `test_audio.py` | | the audio driver through a PIO emulator |
+
+`tests/physmod/calibrate.cpp` measures the level table, `bench.cpp` the cost and `render.cpp` the demo.
+
+**Performance** (`bench.cpp`, x86 -O2, *relative*): idle about 15 ns per sample; the piano with 8 notes and the effects about 200 ns; Rhodes with 8 notes about 117 ns. Pico build: **118 KB flash, 341 KB RAM (65 %)**. Whether 8 piano notes fit in the Pico's time budget is **not verified**; lower `N_POLY` in `config.h` if the audio breaks up.
+
+![strings](docs/physmod/strings.png)
+![hammer and bark](docs/physmod/hammer_bark.png)
+![spectra](docs/physmod/spectra.png)
+
+### Known limitations
+
+* **Not played on the tower; not listened to.** Voicing constants are first guesses; CPU on the Pico unmeasured.
+* The hammer is a pulse, so no hammer-string re-contact, no "knock" of a hard blow; no sympathetic resonance between strings, only the shared soundboard; no una corda.
+* The clavinet's lowest notes are up to about 2 cents off (the loop is so strongly damped that the tuning filter cannot compensate fully).
+* Wurlitzer and Rhodes use fixed mode ratios, not a measured reed or tine; the pickup is a static curve.
+* Pitch bend is ignored; no velocity layers (it is one model, so none are needed).
+
+### Source files (`firmware/physmod/`)
+
+| file | what it is |
+|---|---|
+| `physmod_manager.h` | all the DSP: filter formulas, string and reed builders, voices, output |
+| `physmod_params.h` | the 16 parameters, patches, value mappings, CC map |
+| `lcd.cpp`, `lcd.h`, `main.cpp`, `midi_handler.h`, `config.h` | panel, entry point and console, MIDI parser, settings |
+
+---
+
+<a id="16-omni"></a>
+## 16. Omni (strings, brass, bass section and phaser)
+
+**Environment:** `pio run -e omni -t upload` (and `omni_nohost`) &nbsp;·&nbsp; **Sources:** `firmware/omni/` &nbsp;·&nbsp; **Tests:** `tests/run_tests.sh omni`
+&nbsp;·&nbsp; **Listen:** [`audio/demo_omni.mp3`](audio/demo_omni.mp3)
+
+An ensemble keyboard in the spirit of the ARP Omni: **a string section, a brass section and a monophonic bass section** that can be played together (the bass from the lower part of the keyboard, the strings and brass layered on the upper part), all through the **string-machine ensemble and a slow six-stage phaser**. It is built on the string machine (chapter 7): the same registrations, voice allocation and ensemble, plus the brass, the bass section and the phaser.
+
+> **Status (November 2026): builds and passes its host tests; NOT yet played on the tower, and not yet listened to by the author of the firmware.** Everything below was measured on a PC against the real firmware sources. It is a *sound model in the spirit of the Omni*, written from memory of how the Omni is organised, not a circuit copy and not checked against an instrument: the section names, the split, the brass filter swell, the bass-section voicing and the phaser (six equal first-order all-passes, one per channel, swept 90 degrees apart) are my own design. The levels of the sections are matched at middle C only. The first things to check by ear are the voicing of the brass and the bass section, the phaser's depth and rate, and the CPU load on the Pico.
+
+![Strings and brass](docs/omni/panel_strings.png)
+
+Listen to what the engine renders: [`audio/demo_omni.mp3`](audio/demo_omni.mp3) (44 s, stereo: strings under the slow phaser, the same chords on *Phase swirl*, brass stabs, strings and brass layered, a bass line under strings, and the synth bass on its own).
+
+![spectrogram](docs/omni/demo_spectrogram.png)
+
+### The sections
+
+| Section | What a voice is | Shaped by |
+|---|---|---|
+| **Strings** | one phase accumulator with saw 16', 8' and 4' (phase-locked, like a divider chain), optional detuned second 8' (unison); the footages go to four shared buses and fixed registration filters, exactly as in the string machine | S16, CELL, VLA, VLN (levels), ATK, REL, DET, TONE |
+| **Brass** | two 8' saws (the second 7 cents sharp) through **its own low-pass in every voice**; the cutoff starts at BRCT and **swells open** by BREN over BRAT after the key goes down, and closes during the release | BRSS (level), BRAT, BRCT, BREN |
+| **Bass section** | saw plus square at the played pitch through a low-pass with a **decaying filter envelope**, fast attack, 90 ms release; **monophonic** (a new bass note silences the previous one) | BSLV (level), BSCT, BSEN, BSDC |
+| **Ensemble** | the string machine's three-tap chorus, applied to strings and brass (not the bass) | DEPT, RATE, MIX |
+| **Phaser** | six first-order all-passes per channel (three notches), swept by a sine LFO, left and right 90 degrees apart, with feedback; applied to strings and brass, after the ensemble | PHRT, PHDP, PHFB, PHMX |
+
+The **split key (SPLT)** decides what a key does: keys below it play the bass section (if its level BSLV is above 0), keys from it up play the strings and the brass together. SPLT 0 = no split (the bass section is not played from the keyboard), SPLT 127 = the whole keyboard is the bass section. The knob shows the MIDI note number: 48 is C3. There is no velocity response (like the string machine): every note has the same level.
+
+### Controls
+
+Four pages of knobs (LEFT/RIGHT select, UP/DOWN change, A = sustain pedal, B = next patch, PRESS = audition middle C):
+
+| Page | Knobs |
+|---|---|
+| 1 strings | S16 CELL VLA VLN ATK REL DET TONE |
+| 2 brass and bass | BRSS BRAT BRCT BREN BSLV BSCT BSEN BSDC |
+| 3 ensemble and phaser | DEPT RATE MIX PHRT PHDP PHFB PHMX VOL |
+| 4 keyboard | SPLT VIB VRT |
+
+| AKAI knob | CC | Does |
+|---|---|---|
+| K1 | 1 | brass level |
+| K2 | 2 | brass cutoff |
+| K3 | 3 | bass section level |
+| K4 | 4 | tone |
+| K5 | 5 | phaser mix |
+| K6 | 6 | phaser rate |
+| K7 | 7 | volume |
+| K8 | 8 | ensemble mix |
+
+The other parameters have their own CCs (see `PARAM_INFO` in `omni_params.h`): 20-23 string registrations, 24-27 brass, 28-31 bass section, 72 / 73 release / attack, 74 tone, 76 / 77 vibrato rate / depth, 78 ensemble rate, 85 split, 86 detune, 87-90 phaser, 93 / 94 ensemble mix / depth, 11 expression = volume, 64 sustain, 120 / 123 all sound / notes off. Program change selects a patch.
+
+### Patches
+
+**Omni strings** (the big slow-phaser string sound), **Brass** (the filter swells open after the key), **Strings+Brass** (layered), **Bass+Strings** (split at C3), **Synth bass** (the bass section on the whole keyboard), **Phase swirl** (fast, deep phaser with feedback) and **Ensemble** (strings with the chorus only).
+
+![sweeps](docs/omni/sweeps.png)
+![envelopes](docs/omni/envelopes.png)
+
+### Polyphony
+
+12 notes (`MAX_ACTIVE_VOICES`) in a pool of 18; a stolen voice fades out in 6 ms. A brass voice costs more than a string voice (its own filter and a third saw), so 12 is the conservative default until the CPU load has been read on the Pico: raise it in `config.h` (up to 32 pool slots) when the panel's CPU figure stays green. Core 0 allocates voices and writes them only while core 1 has handed them back; core 1 renders and tells core 0 when a voice has ended (the contract of the string machine).
+
+### Serial console
+
+`stat`, `voices`, `params`, `set NAME VALUE` (names are the `cmd` column of `params`, for example `set brcut 70`), `cc N V`, `on NOTE`, `off NOTE`, `patch 0-6`, `sustain on|off`, `all`, `panic`, `log notes|cc|all|off`, `pio`.
+
+### Testing
+
+`tests/run_tests.sh omni` builds the real sources for the PC with AddressSanitizer and UBSan:
+
+| Suite | Checks | Covers |
+|---|---|---|
+| `test_omni.cpp` | 130 | the cutoff and all-pass tables; the Chamberlin filter against its transfer function at 24 points (and finite and bounded for noise at every cutoff); the phaser's gain against `0.5 |1 + A^6|` at 30 points, bypass at mix 0, moving notches, feedback stability; string footages 16', 8', 4' in tune (worst 1.5 cents), brass and bass section at the played pitch, pitch bend; the brass swell, cutoff and release; the bass split (off, 48, level 0, 127), monophony and filter envelope; loudness of the sections at C4 within 3 dB and across keys; voices, cap, stealing, pedal, panic; every patch; every knob at both ends; the MIDI map; a 120,000-event torture run; a two-thread race |
+| `render_panel.cpp` | | every page painted (including the short last page), button B changes the patch |
+| `test_audio.py` | | the audio driver through a PIO emulator |
+
+Bugs the tests found: the phaser's all-pass coefficient had the wrong sign (the notches sat near the Nyquist frequency instead of sweeping from 180 Hz to 3.8 kHz), the brass was 3.8 dB quieter than the strings (trim 1.55), and the *Synth bass* patch had its split at 0 (which switches the bass section off).
+
+**Performance** (`tests/omni/bench.cpp`, x86 -O2, *relative*; the string machine's always-on registration filters, ensemble and phaser make the idle figure high): idle 82 ns/sample, one note 66-105 ns, **12 notes with every registration, brass, unison, ensemble and phaser 338 ns** (the PhysMod piano with 8 notes: about 200 ns on the same scale). Pico build: **109 KB flash, 121 KB RAM (23 %)**. Whether 12 notes fit in the Pico's time budget is **not verified**.
+
+### Known limitations
+
+* **Not played on the tower; not listened to.** Voicing constants and the section levels (matched at C4 with the brass cutoff at 90) are first guesses.
+* It covers the Omni's *ensemble* idea (strings, brass, bass, phaser), **not** all of its sections: no piano, clavinet, organ or synthesizer section. The instruments of this repository (PhysMod, the tonewheel organ, the analog synthesizer) play those roles; they cannot be layered inside this one.
+* The phaser is a generic six-stage phaser, not a copy of the Omni's. The coefficient is updated every 16 samples (no interpolation).
+* No velocity, no aftertouch; one brass cutoff and one ensemble for all notes; the bass section cannot be layered with the strings in the same key range.
+* Pitch bend and vibrato move all sections (the bass section too).
+
+### Source files (`firmware/omni/`)
+
+| file | what it is |
+|---|---|
+| `omni_manager.h` | voice allocation, the split, patches, parameters, the audio tick (filters, ensemble, phaser, mix) |
+| `omni_voice.h` | the string/brass voice and the bass-section voice, envelopes, PolyBLEP saws |
+| `omni_dsp.h` | registration filters, ensemble, phaser, the table of cutoffs, the per-voice low-pass |
+| `omni_params.h` | the 27 parameters, value mappings, patches, CC map |
+| `lcd.cpp`, `lcd.h`, `main.cpp`, `midi_handler.h`, `config.h` | panel, entry point and console, MIDI parser, settings |
+
+---
+
+<a id="17-sampled-drums"></a>
+## 17. Sampled drum machine (gated reverb)
+
+**Environment:** `pio run -e sdrums -t upload` (and `sdrums_nohost`) &nbsp;·&nbsp; **Sources:** `firmware/sdrums/` &nbsp;·&nbsp; **Tests:** `tests/run_tests.sh sdrums` &nbsp;·&nbsp; **Tools:** `tools/sdrums/`
+&nbsp;·&nbsp; **Listen:** [`audio/demo_sdrums.mp3`](audio/demo_sdrums.mp3)
+
+The drum machine of [chapter 9](#9-drum-machine-and-sequencer) with **recordings instead of synthesised voices**, the way the LinnDrum, the DMX and the TR-505 did it: 16 instruments, each one a sample from flash, plus a **gated reverb** (the 1980s snare) and a choice of **kits**. The sequencer, the patterns and the song chain, the pads, MIDI clock, the display pages, storage and the serial image transfer are the drum machine's, unchanged; only the sound source is new.
+
+> **Status (November 2026): builds and passes its host tests; NOT yet played on the tower, and not yet listened to by the author of the firmware.** The kits shipped in the repository are two synthesised demo kits. The real machines' samples (LinnDrum and others) are **not** in the repository: see [Real kits](#17-real-kits).
+
+![Instrument page with KIT, GATE and RVB](docs/sdrums/panel_rev.png)
+
+*The instrument page: the five knobs of the selected instrument (top left), the machine knobs (top right), and the three new ones on the bottom row: KIT (the sample set), GATE (hold time of the reverb, 380 ms here) and RVB (its return).*
+
+![Grid page](docs/sdrums/panel_grid.png)
+
+### How it sounds
+
+Each instrument plays one sample (mono, 16 bit, 44.1 kHz) from the active kit. A new hit restarts the sample, as on the old machines. The knobs of an instrument:
+
+| knob | what it does |
+|---|---|
+| LVL, PAN | level (squared law) and position, as in the synthesised drum machine |
+| TUNE | resampling with linear interpolation, ±1 octave (64 = as recorded); pitch and length change together, like turning the sample-rate knob of an old sampler |
+| DEC | the sample fades out exponentially (time constant 12 ms to 3 s); 120..127 = the sample as recorded |
+| TONE | one-pole low-pass, 350 Hz to 16 kHz; 124..127 = no filter |
+| velocity | MIDI / pad velocity, with a slight curve (velocity 64 is about 0.4 of full level, 20 about 0.1) |
+
+The closed hat chokes the open hat (4 ms). Every instrument is its own voice, so 16 sounds can play at once and nothing is ever stolen.
+
+**Kits** are chosen with the KIT knob (or CC 28). A kit is a set of 16 samples and 16 reverb sends. Switching kits is done by the audio core between two samples: core 0 only requests it, core 1 stops the voices and swaps (a hit never reads a sample that is being replaced). A kit switch therefore cuts any ringing sound; the new kit sounds from the next hit.
+
+### The gated reverb
+
+Part of the drum mix (the *send*: snare 100 %, clap 60 %, toms 50 %, rim 25 %, the rest none, set per kit in the ROM) goes through a high-pass (240 Hz) into six damped comb filters and two all-pass filters per channel (the right channel with slightly longer delays). Every hit that has a send **opens a gate**; the gate stays open for the GATE time (40 to 520 ms) after the last such hit and then **closes in 9 ms**, with the feedback dropping so that nothing of the tail is left to come back with the next hit. That is the whole trick of the "Phil Collins" snare: a big room that stops abruptly.
+
+![Gated reverb: level over time for three gate times](docs/sdrums/gated_reverb.png)
+
+RVB is the return level (0 = reverb off, and the reverb costs nothing); CC 29 is GATE, CC 30 is RVB. The return gain was calibrated by test: at RVB 127 the reverb part of a snare is about 0.7 of the dry snare's rms in the demo kit (0.4 in the LinnDrum kit, whose snare is longer and brighter).
+
+### Controls and MIDI
+
+As chapter 9 (pads, grid, pattern and song pages, MIDI clock, GM drum map), plus:
+
+| control | what it does | MIDI |
+|---|---|---|
+| KIT | which kit plays | CC 28 |
+| GATE | gated-reverb hold time, 40 to 520 ms | CC 29 |
+| RVB | gated-reverb return | CC 30 |
+
+Serial console: the drum machine's commands, plus `kits` (lists the kits and whether a user ROM is present) and `usekit <n>`. The saved image (patterns, song, kit knobs, flags) is the drum machine's image with the kit, gate and return added: **it has its own magic ('SDR'), so an image of the synthesised drum machine is refused instead of misread** (4250 bytes).
+
+<a id="17-real-kits"></a>
+### Real kits (`tools/sdrums`) and the licence question
+
+The firmware reads its samples from two headers: the shipped demo kits (`sdrums_rom_demo.h`, made by `tools/sdrums/make_demo_kit.py`: kick, snare, toms, rim, clap, cowbell, hats, cymbal, claves, maracas and congas, synthesised, with a 12-bit-style grit; about 1.1 MB) and, **if it exists**, `firmware/sdrums/sdrums_rom_user.h` (git-ignored). The user kits come first in the KIT knob.
+
+```bash
+python3 tools/sdrums/fetch_kits.py                 # LM-2, CR-78, MRK-2, TR-505 from github.com/oramics/sampled
+python3 tools/sdrums/fetch_kits.py LM-2 TR-505     # or choose
+python3 tools/sdrums/build_rom.py my_kit_folder    # your own WAV files, one folder per kit
+pio run -e sdrums -t upload
+```
+
+`fetch_kits.py` downloads the samples to `tools/sdrums/samples/` (git-ignored), prints the licence and source line of each kit, and calls `build_rom.py`, which maps files to the 16 instruments by name (kick, snare, tom-l/m/h, rim, stick, clap, cowb, hihat-closed, hihat-open, crash, cymbal, clave, cabasa, tamb, conga-l/m/h ...), repitches a related sample where a kit lacks an instrument (three toms from one, congas from bongos), synthesises a clap if a kit has none, trims silence and tail, normalises and refuses a ROM larger than `--max-kb` (2400). It prints exactly which file went to which instrument; a `kit.json` in the folder overrides any of that.
+
+**Why they are not in the repository.** The oramics collection labels these kits "Public Domain", but they are recordings of commercial machines (Linn, Roland, Maestro) taken from third-party download pages, and the repository cannot verify that claim. The same caution that keeps the Furby sounds out of this repository applies. So the repository carries only the synthesised kits, and the real ones are fetched on your own machine into a git-ignored file. Check the licence of anything you flash and share.
+
+Tested with the four fetched kits: 6 kits (4 + 2 demo), 2.6 MB of sample data, **2.82 MB flash (67 %)**; the build with the demo kits alone is **1.31 MB flash (31 %)** and 221 KB RAM (42 %, of which about 80 KB are the reverb's buffers).
+
+### Testing
+
+`tests/run_tests.sh sdrums` (the suites of chapter 9 re-targeted, plus a new sampler suite), AddressSanitizer + UBSan:
+
+| suite | what it checks |
+|---|---|
+| `test_sampler.cpp` (42 checks with the demo kits) | every sample of every kit present, between 10 ms and 9 s, peak between -14 and 0 dBFS; playback correlates 0.98 with the sample; centre pan; TUNE changes the length by the ratio (-1, +0.5 and +1 octave, within 1 %); velocity monotone; DECAY and TONE do what they say; the closed hat chokes the open hat; every kit plays its own samples; a kit switch stops the voices; gate: audible during the hold, down by more than 40 dB within the release, nothing later, sustained at 520 ms, re-opened by a second hit, RVB 0 = silence; the return level; the worst case (all 16 hard-panned at full level, drive, volume and reverb) never wraps; save and load of kit, gate and return; an old image is refused; a four-second two-thread race of hits, kit changes and knob moves |
+| `test_seq.py`, `test_engine.cpp`, `test_storage.cpp`, `test_hex.cpp`, `test_lcd.cpp`, `test_midi.cpp`, `test_audio.py` | the cloned suites of chapter 9: sequencer timing, params and CC map, ring buffer, storage image, torture and race, power-cut and corruption, serial transfer, every display page, MIDI parsers, audio driver |
+
+Two things the tests found: the reverb's recursive states decayed into denormal floats, which made the idle reverb about 3.5 times slower on the PC (a ±1e-15 offset keeps them out; whether it matters on the Pico's FPU is unmeasured), and my first layout put the three new knobs on top of the status block (found in the panel render, moved to the bottom row).
+
+**Performance** (`tests/sdrums/bench.cpp`, x86 -O2, *relative*): idle 35 ns per sample, the demo pattern 45 ns, all 16 voices with the reverb open 71 ns, 300 BPM stress with every step on 113 ns. **Not measured on the Pico.**
+
+### Known limitations
+
+* **Not played on the tower; not listened to.** Voicing, the reverb's size and return are from tests and spectrograms, not ears.
+* The demo kits are synthesised and sound like synthesised drums with a sample-machine accent, not like a LinnDrum. For real-sounding sets use your own recordings or the fetch tool above.
+* One sample per instrument (no velocity layers, no round robin); a hit restarts the sample (no overlapping hits of the same instrument); mono samples, linear interpolation (TUNE far from 64 aliases a little).
+* The reverb send is part of the kit (set when the ROM is built) and not a per-instrument knob; the gate is one for all.
+* The drum editor of chapter 9 (`tools/drums`) does not know the new image: the sequencer data can still be edited on the device; an editor for the sampled machine does not exist.
+* The sequencer is the drum machine's; its limits (chapter 9) apply.
+
+### Source files (`firmware/sdrums/`)
+
+| file | what it is |
+|---|---|
+| `drum_voices.h` | the sampler voice: resampling, decay, tone, velocity, choke |
+| `sdrums_fx.h` | the gated reverb |
+| `drum_manager.h` | sequencer, kit switching, sends, mix, saved image (as chapter 9, plus kit / gate / return) |
+| `drum_params.h` | the 13 parameters, kit defaults, patterns, CC map |
+| `sdrums_rom.h`, `sdrums_rom_types.h`, `sdrums_rom_demo.h` | the sample ROM format and the generated demo kits; `sdrums_rom_user.h` (optional, git-ignored) |
+| `lcd.cpp`, `lcd.h`, `main.cpp`, `midi_handler.h`, `config.h`, `drum_dsp.h`, `drum_hex.h`, `drum_storage.h` | panel, console, MIDI, settings, shared helpers (as chapter 9) |
+
+---
+
+<a id="18-waveguide"></a>
+## 18. Waveguide strings (plucked and bowed)
+
+**Environment:** `pio run -e waveguide -t upload` (and `waveguide_nohost`) &nbsp;·&nbsp; **Sources:** `firmware/waveguide/` &nbsp;·&nbsp; **Tests:** `tests/run_tests.sh waveguide`
+&nbsp;·&nbsp; **Listen:** [`audio/demo_waveguide.mp3`](audio/demo_waveguide.mp3)
+
+The second physical-modelling instrument, next to [PhysMod](#15-physical-modelling): **one string, modelled as a digital waveguide, that can be plucked or bowed.** Plucked: nylon and steel guitar, harp, banjo, plucked bass. Bowed: violin, cello, double bass, a slow bowed pad, and a scratchy bow. It is the instrument PhysMod cannot be: the sound is not an impulse that decays but is *kept alive* by a bow, with a stroke that starts, sustains and leaves the string.
+
+> **Status (November 2026): builds and passes its host tests; NOT yet played on the tower, and not yet listened to by the author of the firmware.** The voicing (decay times, bow speed, body resonances) comes from physical formulas and measurements on a PC. Bowed strings are the hardest thing to get right by numbers alone, so expect to retune the bow patches by ear.
+
+![Bowed cello: the panel](docs/waveguide/panel_bow.png)
+
+*The cello patch: top bar with the patch and model, the last note (A2, bow at 7 % of the string, release 0.2 s) with the shape of the bow stroke, and the eight knobs of page 1 (ATCK selected).* The plucked panel is [`panel_pluck.png`](docs/waveguide/panel_pluck.png), the effects page [`panel_fx.png`](docs/waveguide/panel_fx.png).
+
+![Spectrogram of the demo](docs/waveguide/demo_spectrogram.png)
+
+### The model
+
+Both models share one string: two delay lines that meet at the point where the string is plucked or bowed. The *bridge* line runs from that point to the bridge, the *neck* line to the nut. Both ends reflect with a sign change; the bridge end also carries the losses (a one-pole low-pass with a gain, fitted so that the fundamental decays as designed and the string's brightness follows the TONE knob) and a first-order all-pass for the fractional part of the delay (tuning). One trip round the loop is one period; the output is the wave arriving at the bridge, then a small body (three resonators).
+
+* **Plucked.** A short zero-mean pulse (the derivative of a smooth bump) is added to both lines at the plucking point. Harder and louder picks give a narrower pulse and a brighter tone. Because the pulse enters at the plucking point, the *comb filter of the pick position* comes for free: a pick at a quarter of the string removes the 4th partial (tested: 26 dB down; the PhysMod piano needs an explicit comb for that). A little low-passed noise gives the scratch of the pick. A released key damps the string (the loop gain drops).
+* **Bowed.** The friction model of Julius O. Smith, as used in the Synthesis ToolKit's bowed string: at the bowing point the velocity of the string is compared with the bow's, and the difference goes through a friction table `dv * min(1, |slope * dv| + 0.75)^-4`. The string sticks while the difference is small and slips when it is large, and that stick-slip *is* the sound (the middle figure below shows the table, the left one the waveform it makes). The pressure sets the slope (5 - 4 p). The bow speed follows the velocity, rises in the attack time, falls in the release time, and carries a little noise (rosin). After the release the bow has left the string and the string rings down with the finger's damping.
+
+![The bowed string: stick-slip waveform, the friction table, the plucked spectrum](docs/waveguide/string_models.png)
+
+All the transcendental maths (fitting the loss, the tuning, the body) happens on core 0 when a note starts; core 1 only adds, multiplies, divides and reads delay lines. Each voice is two 1024-sample delay lines (8 KB): 10 voice slots, 8 notes (`N_POLY`), the other two let a stolen voice fade out instead of clicking. Pitch bend is ignored (the delay lengths are fixed at note-on).
+
+### Controls
+
+| knob | plucked | bowed | CC |
+|---|---|---|---|
+| HARD | pick hardness (soft ↔ bright) | **bow pressure** (the mod wheel moves it live) | 73, **1** |
+| DECY | decay time of the string (T60) | release time (the bow leaves the string) | 72 |
+| TONE | string brightness | string brightness | 74 |
+| POS | pick position (6 – 48 % of the string) | bow position (5 – 30 %: near the bridge = bright and raspy) | 75 |
+| ATCK | pick noise ("scratch") | bow attack time (0.03 – 1.2 s) | 21 |
+| BODY | body resonance (guitar-like: 100 / 205 / 410 Hz) | body resonance (violin-like: 280 / 460 / 1300 Hz) | 22 |
+| NOIS | (string noise) | bow noise (rosin hiss) | 23 |
+| VOL | volume | volume | 7 |
+| page 2 | wah, wah pedal, wah auto, tremolo / pan, rate, chorus, reverb, reverb time (the effects of the piano and the DX7) | | 80, 11, 81, 82, 83, 93, 91, 84 |
+
+AKAI MPK mini knobs K1…K8 = HARD, DECY, TONE, POS, ATCK, BODY, VOL, REV. CC 64 sustain (a bowed note under the pedal keeps being bowed until the pedal goes up), CC 120 / 123 panic / all notes off. Program change selects a patch. The ten patches: Nylon guitar, Steel guitar, Harp, Banjo, Pluck bass, Violin, Cello, Double bass, Bowed pad, Scratchy bow. Joystick and buttons as on the other panels (UP/DOWN change a value, LEFT/RIGHT select, button A the pedal, button B the next patch, PRESS jumps to TONE).
+
+Serial console: as PhysMod (`status`, `voice <n>`, `on <key> [vel]`, `off <key>`, `pedal on|off`, `panic`, `cc <n> <v>`, `<param> <0..127>`).
+
+### Testing
+
+`tests/run_tests.sh waveguide`, AddressSanitizer + UBSan + float-cast-overflow:
+
+| file | checks | what it checks |
+|---|---|---|
+| `test_waveguide.cpp` | 92 | CC map and patches; the loss filter and the tuning all-pass against brute-force frequency responses (the tuning delay within 0.002 sample; the fundamental's decay time within 2 %); **pitch of every patch on every key**: plucked within 2 cents from E1 to E7, bowed within 6 cents from E1 to E5; decay time as designed and the DECAY knob; pick position (4th partial 26 dB down at a quarter string); hardness, tone and velocity; the dampers and the pedal; the bow: a steady sustained level, the attack time, the release time and the voice freeing itself, pressure, the mod wheel, rosin noise, bow position, stability for every bowed patch × key × velocity (finite, bounded, sounding); levels (plucked within 0.1 dB across the keyboard, bowed within 6 dB, patches within 9 dB, eight notes at velocity 127 never clip); body resonators; polyphony, stealing, re-strike, panic, pedal; a 250,000-event torture run; a four-second two-thread race |
+| `test_audio.py` | | the audio driver through a PIO emulator, both boards |
+| `render_panel.cpp` | | the real `lcd.cpp` drawn into a framebuffer, every widget paints |
+
+`calibrate.cpp` measures the key-gain table, `explore.cpp` prints pitch and level per patch and key, `bench.cpp` the cost, `render.cpp` the 54 s demo and `make_figures.py` the figures.
+
+**Performance** (x86 -O2, *relative*; PhysMod's piano with 8 notes is about 200 ns on the same scale): idle 40 ns per sample, one plucked note 37 – 47 ns, one bowed note 60 – 76 ns, **8 bowed notes with wah, pan, chorus and reverb 271 ns**. The bow's friction table needs a division per sample and voice, which is cheap on a PC and a good deal dearer on the Pico's FPU. Pico build: **116 KB flash, 251 KB RAM (48 %)**. Whether 8 bowed notes fit in the Pico's time budget is **not verified**.
+
+### Known limitations
+
+* **Not played on the tower; not listened to.** Voicing constants, the bow speed and the levels (matched at vel 100 and the Violin patch) are first guesses.
+* **Bowed notes above about E6 go off pitch** (up to 13 cents at C7): the friction pulls the period a little, more at high pitch, and the model does not compensate for it.
+* The bow is a friction *model*: some notes settle into a different stick-slip regime from run to run (the level of a note can differ by a few dB, and the first moments of a note are not reproducible, because the rosin noise is seeded from the time). Bow pressure changes the level as well as the tone (more pressure = louder, as on a real violin).
+* No vibrato, no pitch bend, no portamento, no pizzicato-to-arco bowing changes within a note; one bow and one string per note (no double stops that interact, no sympathetic strings); the pick is a pulse, not a physical pick.
+* The body is three fixed resonators per model, not a measured instrument body; its coefficients are written by core 0 one word at a time, so a patch change can give a click if it happens while notes sound.
+* A bowed note held with the pedal is bowed until the pedal is released.
+
+### Source files (`firmware/waveguide/`)
+
+| file | what it is |
+|---|---|
+| `waveguide_manager.h` | all the DSP: loss and tuning filters, the note builder, the string, the bow, the pick, voices, body, output |
+| `waveguide_params.h` | the 16 parameters, ten patches, value mappings, CC map |
+| `lcd.cpp`, `lcd.h`, `main.cpp`, `midi_handler.h`, `config.h` | panel, entry point and console, MIDI parser, settings |
+
+---
+
+<a id="19-testing"></a>
+## 19. Testing
 
 ```bash
 tests/run_tests.sh              # every instrument
-tests/run_tests.sh piano        # one: tonewheel synth strings choir furby bass drums piano dx7
+tests/run_tests.sh piano        # one: tonewheel synth strings choir furby bass ms20 drums piano dx7 physmod omni sdrums waveguide
 tests/run_tests.sh strings quick
 ```
 
@@ -2412,20 +2916,20 @@ The real firmware sources are staged into `tests/.build/<instrument>/` and compi
 
 **Not verified by tests:** real-time CPU load on the Pico, the analogue output chain, the USB host with various devices, sound quality. Those need the hardware.
 
-<a id="15-tools-and-hardware-files"></a>
-## 15. Tools and hardware files
+<a id="20-tools-and-hardware-files"></a>
+## 20. Tools and hardware files
 
-- `tools/piano/` bank configurator and GUI (run from that directory), `tools/drums/` the drum editor (patterns, kit, library, USB link; see [the drum editor](#drums-editor)), `tools/{bass,strings,synth}/` sample/table generators.
+- `tools/piano/` bank configurator and GUI (run from that directory), `tools/drums/` the drum editor (patterns, kit, library, USB link; see [the drum editor](#drums-editor)), `tools/{bass,strings,synth}/` sample/table generators, `tools/sdrums/` the demo-kit generator and the tools that build the sample ROM of the sampled drum machine ([chapter 17](#17-real-kits)).
 - `hardware/tower-pcb/` KiCad project and PDFs of the USB shield; `hardware/tonewheel-case/` case SVG/STL/OpenSCAD.
 - `lib/pio_usb/` vendored Pico-PIO-USB.
 
 <a id="repository-layout"></a>
-## 16. Repository layout, licences and credits
+## 21. Repository layout, licences and credits
 
 ```
 platformio.ini      environments for all instruments + [audio] switch
 firmware/shared/    audio driver, PIO programs, USB host glue, wavetable, stereo effects
-firmware/<inst>/    tonewheel synth strings choir furby bass drums piano dx7
+firmware/<inst>/    tonewheel synth strings choir furby bass ms20 drums piano dx7 physmod omni sdrums waveguide
 tests/<inst>/       host test suites; tests/run_tests.sh
 tools/              per-instrument tools
 hardware/           tower-pcb, tonewheel-case
@@ -2437,9 +2941,10 @@ NOTICE.md           third-party licences
 
 Third-party: Pico-PIO-USB, TinyUSB, Arduino MIDI Library, Salamander Grand Piano (CC BY 3.0), jRhodes (CC BY-NC-SA), msfa (Apache-2.0). Details in [NOTICE.md](NOTICE.md). *TODO (author): this project has no licence of its own yet.*
 
-<a id="17-known-issues-and-what-is-next"></a>
-## 17. Known issues and what is next
+<a id="22-known-issues-and-what-is-next"></a>
+## 22. Known issues and what is next
 
+- The waveguide strings, the sampled drum machine, PhysMod, the Omni and the MS-20 are host-tested only (not played, CPU on the Pico unmeasured, voicing from first guesses).
 - The choir and the Furby sampler are the instruments not yet tried on the hardware (host-tested only; Pico CPU load unmeasured; choir vowel table typed from memory; Furby: sounds only judged on the PC).
 - All other instruments work on the hardware, but some small errors are still to be chased (planned for a later session).
 - Only the tonewheel has its own keyboard; the rest were tested mainly with an AKAI MPK mini.

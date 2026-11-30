@@ -856,6 +856,14 @@ Open: listen on hardware; measure CPU (raise MAX_ACTIVE_VOICES if green); check 
 - Fixed: tests/run_tests.sh stage() ended with `[ -d ] && cp` which silently aborted under set -e for instruments without banks/samples (furby).
 - Open: first flash on hardware (CPU, levels, BRIT default); sustain/vowel loop (choir cannot hold notes); reverse playback key; bender fault-type/rate controls; purr/burps model poorly in LPC; vocoder idea; per-key pitch.
 
+## [ms20]  (MS-20 style mono synth; builds + host-tested, NOT yet heard on hardware)
+
+- firmware/ms20/, tests/ms20/, env `ms20` / `ms20_nohost`. Cloned from the bass synth (sequencer, storage, LCD, MIDI, console) with a new voice: VCO1, VCO2/ring, noise -> HPF -> LPF (two TPT state-variable filters, damping `k + 0.4*s1^2`, integrators clamped at +-8) -> EG2. MG (tri/saw/sq/S&H) to pitch, PW and both cutoffs; EG1 (delay/attack/hold/release) to pitch and cutoffs; portamento; no velocity, step accent flag does nothing.
+- 34 params on OSC + FILT pages (see PARAM_INFO); AKAI K1-K8 = LPF, LPK, HPF, HPK, PORT, MG-R, VOL, E1>L. Patches: Screamer, Zap, Wobble, Ring lead.
+- Tests: DSP 71, seq 39, engine 119, plus storage / LCD / MIDI / audio. PC worst case 16 ns/sample; Pico build 164 KB flash, 107 KB RAM.
+- Open: not played on hardware; ranges and EG mapping from memory of the real MS-20; Pico CPU unmeasured.
+- Queued next: physical-modelling (piano first, modal/waveguide, ~8 voices) and an ARP Omni.
+
 ## [piano]
 
 ## picopiano: hand-off context
@@ -976,3 +984,51 @@ The steal click was missed by every automatic test and found by playing more tha
 3. **Rhodes / clavinet:** `banks/all.yaml` builds against the real libraries (`tools/fetch_rhodes.sh`, `fetch_clavinet.sh`; jRhodes3c is CC BY-NC-SA 4.0, Stevie Clavinet has an unknown licence: private use). Built and played through the engine, **not listened to**; the clavinet's SNR is low (mean 27.9 dB). Layers switch at note-on (no crossfade); loops only at the sample's end.
 4. If 4-bit ADPCM is not good enough: re-encode with a better encoder (noise shaping, lookahead); with a 16 MB board go 8-bit / more layers / longer notes.
 5. Ideas: release samples; sympathetic resonance; half-pedal; per-key tuning blend; a velocity crossfade between layers; effect settings per instrument beyond the knob defaults; an expression-pedal mapping for the tremolo rate.
+
+## [physmod]  (physical-modelling piano / Wurlitzer / Rhodes / clavinet; builds + host-tested, NOT yet heard on hardware)
+
+- firmware/physmod/, tests/physmod/, env `physmod` / `physmod_nohost`. Cloned from the DX7 shell (LCD, MIDI, console, effects); new engine in physmod_manager.h.
+- Core 0 builds a NoteData (coefficients) per note and pushes it through a 64-deep ring; core 1 only adds/multiplies (no libm, no allocation). 8 voices (N_POLY) in a pool of 10 (N_VOICES), 16 KB each (d0 2048, d1/d2 1024 floats); steal = fast fade (1/14 per tick).
+- Piano/clavinet = waveguide string: delay line + Thiran tuning all-pass + two dispersion all-passes + one-pole loss low-pass + loop gain. Tuning coefficient, dispersion d (bisect, so partial 6 sounds at k f0 sqrt(1+B k^2)) and loss (fit to T60 at f0 and at fr >= 4 kHz) are solved on core 0 with the closed-form helpers (pmTrig, pmAllpassDelay, pmTuningCoef, pmLowpassDelay/Mag). T60 = Tb (f0/261.6)^-0.55 (clav -0.4). Strings: 1 below key 36, 2 below 48, 3 above. Hammer = Hertzian pulse injected twice (strike comb), NOT a nonlinear hammer.
+- Wurlitzer/Rhodes = five magic-circle resonators (ratios 1, twin, 6.27, 17.55, 34.4/32), pickup u/(1-cu). mLife limits ring time to avoid denormals.
+- Levels: KEYGAIN_DB[model][15] (every 6 semitones from key 21), measured with calibrate.cpp (RMS 0.06, 0.3 s, vel 100); clav -9 dB. Regenerate it after any change to the excitation or loss.
+- Params: HARD 73 (also CC1), DECAY 72, TONE 74, POS 75, DETU 21, INHA 22, BARK 23, VOL 7, WAH 80, WPOS 11, WLFO 81, TREM 82, TRATE 83, CHOR 93, REV 91, RSIZE 84. 10 patches load the model + first 7 knobs. Pitch bend ignored.
+- Tests: 184 checks (test_physmod.cpp) + panel smoke + audio driver. Tuning worst: piano 0.00, Wurly 0.00, Rhodes 0.15, clav 2.06 cents (key 28). Pico build 118 KB flash, 341 KB RAM (65 %). Bench x86 relative: piano 8 notes ~200 ns/sample, Rhodes ~117 ns.
+- Open: not played on hardware; CPU on Pico unmeasured; voicing by ear; no una corda, no sympathetic strings, pulse hammer only.
+
+## [omni]  (ARP Omni style ensemble: strings + brass + bass section + phaser; builds + host-tested, NOT yet heard on hardware)
+
+- firmware/omni/, tests/omni/, env `omni` / `omni_nohost`. Cloned from the string machine (voice pool, allocation, registrations, ensemble, MIDI, console); LCD from PhysMod (paged, 8 knobs per page, 4 pages, 27 params).
+- Voice kinds: K_NORMAL (saw 16'/8'/4' footage buses for the strings + a brass path: two 8' saws, second +7 cents, through the voice's own Chamberlin low-pass, cutoff = brBase + fe*brDepth table steps, fe swells up after note-on and falls on release) and K_BASS (saw + 0.5 square at the played pitch, Chamberlin LP, fe starts at 1 and decays by bsDecay per control tick, 3 ms attack, 90 ms release, monophonic: core 0 retires the previous bass voice).
+- Split: SPLT knob = MIDI key; 0 = no bass voices, 127 = whole keyboard; bass voices only if BSLV > 0 and key < split. No velocity.
+- Chain (core 1): string footage buses -> registration TPT SVFs; + brass bus; -> TONE LP -> ensemble (3 taps) -> phaser L/R (6 first-order all-passes, a = (t-1)/(t+1) from a 256-step table, sine LFO, R 90 deg ahead, coefficient updated every CONTROL_DIV samples) -> + bass bus (dry) -> volume -> softSat.
+- Tables (OmniTab, built on core 0): vcf[256] = 2 sin(pi fc/fs), fc 90 Hz..5.5 kHz (Chamberlin stable to ~5.7 kHz); pha[256], fc 180 Hz..3.8 kHz. Core 1 has no libm. Lesson: the all-pass coefficient sign is (t-1)/(t+1); the opposite sign mirrors the corner to fs/2 - fc.
+- Levels: TRIM_BRASS 1.55 (matches the cello 8' at C4, brass cutoff knob 90, no swell), TRIM_BSECT 1.0; only calibrated at C4.
+- Params (27): S16 CELL VLA VLN ATK REL DET TONE | BRSS BRAT BRCT BREN BSLV BSCT BSEN BSDC | DEPT RATE MIX PHRT PHDP PHFB PHMX VOL | SPLT VIB VRT. AKAI K1..K8 = BRSS, BRCT, BSLV, TONE, PHMX, PHRT, VOL, MIX. 7 patches.
+- Tests: 130 checks (test_omni.cpp) + panel + audio driver. Pico build 109 KB flash, 121 KB RAM (23 %). Bench x86 relative: worst case (12 notes, everything on) 338 ns/sample vs PhysMod piano 8 notes ~200.
+- Open: not played on hardware; CPU on Pico unmeasured; voicing by ear; MAX_ACTIVE_VOICES 12 conservative; no piano/clav/organ/synth sections of the real Omni.
+
+## [sdrums]  (sampled drum machine + gated reverb; builds + host-tested, NOT yet heard on hardware)
+
+- firmware/sdrums/, tests/sdrums/, tools/sdrums/, env `sdrums` / `sdrums_nohost`. Clone of firmware/drums (sequencer, patterns, song, pads, MIDI clock, LCD, storage, hex transfer unchanged); drum_voices.h is a sampler, sdrums_fx.h the gated reverb.
+- Samples: 16 per kit (BD SD LT MT HT RS CP CB CH OH CY CL MA LC MC HC), mono int16 44.1 kHz, `Sample{const int16_t* d; uint32_t n}`, `Kit{name, Sample s[16], uint8_t send[16]}`. sdrums_rom.h: `kitAt(i)`, user ROM (`sdrums_rom_user.h`, git-ignored, found with __has_include) first, then the demo kits (sdrums_rom_demo.h, generated by tools/sdrums/make_demo_kit.py; 2 kits, 1122 KB). Generated arrays MUST be `inline const` (static const was duplicated per translation unit: 2.45 MB flash).
+- Voice: linear-interpolation resampling (TUNE +-1 oct), exp DECAY per control tick (>=120 = as recorded), one-pole TONE (>=124 open), vel curve v*v*0.5+v*0.5. Hit restarts the sample; CH chokes OH. Control tick = 16 samples: a hit is picked up at the next tick (tests must `render` >=16 samples before expecting `live`).
+- Kit switch: core 0 sets `kitReq`; core 1 in _control() kills all voices, swaps `_kitCur`, loads sends. Never touch kit data from core 0.
+- Gated reverb: send (pre-pan, per kit) -> HP 240 Hz -> 6 damped combs + 2 all-passes per ch (R delays longer); gate opens on any hit with send>0, holds GATE 40..520 ms, closes in 9 ms (smoothstep), feedback 0.935 open / 0.20 closed; return = (v/127)^2 * REV_RETURN (4.0, calibrated: wet rms ~0.69 x dry snare rms at RVB 127 demo kit, 0.40 LM-2). +-1e-15 offset (`dn`) keeps the recursion out of denormals (idle reverb was 3.5x slower on x86 without it). ~80 KB RAM of buffers.
+- Params 13: the drum machine's 10 + KIT (CC 28), GATE (CC 29), RVB (CC 30) on the instrument page, bottom row (0..2, 2); (4..6,1) would overlap the status block. Image: magic 'S','D','R',1, +3 bytes (kit, gate, rvb), SAVE_SIZE 4250; drum-machine images ('DRM') are refused.
+- Tools: build_rom.py (WAV folders -> sdrums_rom_user.h by filename rules, repitch fallbacks, synthetic clap, --max-kb 2400), fetch_kits.py (oramics/sampled DM kits LM-2 CR-78 MRK-2 TR-505 via raw.githubusercontent.com; TR-909 has no instrument.json there). Licence: labelled Public Domain by the repo but provenance unverified -> never commit (Furby precedent). Tested with the four kits: 6 kits, 2.6 MB samples, 2.82 MB flash (67 %).
+- Tests: tests/sdrums/test_sampler.cpp (42 checks with demo kits only; also passes with user kits), cloned seq/engine/storage/hex/lcd/midi/audio suites (SAVE_SIZE 4250). test_dsp.py / test_editor.py deliberately not copied. bench.cpp, render_demo.cpp (demo mp3), figures.cpp (gated_reverb.png).
+- Build (demo kits only): 1,306,936 B flash (31.2 %), 220,620 B RAM (42.1 %).
+- Open: not played on hardware; CPU on Pico unmeasured; no editor tool for this image; send per instrument is baked into the kit; one sample per instrument (no velocity layers).
+
+## [waveguide]  (plucked + bowed digital-waveguide string; builds + host-tested, NOT yet heard on hardware)
+
+- firmware/waveguide/, tests/waveguide/, env `waveguide` / `waveguide_nohost`. Cloned from PhysMod (event ring, voice pool/stealing, pedal, LCD, MIDI, console, shared/stereo_fx.h effects); engine rewritten (waveguide_manager.h). 10 patches, 16 params (8 instrument + 8 effects), 2 models M_PLUCK / M_BOW. KEY_LO 28 (E1) .. 108.
+- String: two delay lines (bridge side Db, neck side Dn, BUF 1024 each, 8 KB/voice, N_POLY 8, N_VOICES 10) meeting at the excitation point; bridge end = tuning all-pass + one-pole low-pass + gain G, reflection -1; nut reflection -1. Position = Db/N. `_loss()` fits (a, G) so the fundamental decays as T60 and TONE sets T60 at 4 kHz. Loop delay R = fs/f0 - lowpass phase delay; N = int(R-0.5), all-pass takes the rest.
+- Pluck: zero-mean pulse (derivative of a bump) added to BOTH lines at the pick point (the pick-position comb comes for free) + low-passed noise (ATCK); release damps via lpGRel. DECY = T60.
+- Bow (Smith/STK): dv = bowVel - (bridgeRefl + nutRefl); add = dv * min(1, (|slope dv| + .75)^-4); slope = 5 - 4 p (p = HARD, live via _slope: CC1 mod wheel); bow speed ramps up (ATCK 0.03..1.2 s) / down (DECY = release); rosin noise (NOIS); after release the junction is linear and G drops to lpGRel. DECY is the RELEASE time for bowed patches.
+- Body: 3 parallel resonators (guitar 100/205/410 Hz, violin 280/460/1300 Hz), coefficients computed on core 0 in _pushGlobals (volatile words, a patch change while notes sound can click).
+- Calibration: KEYGAIN_DB[2][15] from tests/waveguide/calibrate.cpp (pluck: RMS of first 0.3 s at vel 100 = 0.06; bow: RMS 0.4..1.4 s = 0.09, violin patch). Bow level varies a few dB run to run (stick-slip regime, rng seeded from _t).
+- Known: bowed pitch drifts above ~E6 (up to -13 cents at C7); pressure changes level; pitch bend ignored; no vibrato.
+- Tests: 92 checks (test_waveguide.cpp) + audio driver + panel; bench x86 relative: idle 40 ns, bowed note 60-76 ns, 8 bowed notes + effects 271 ns (PhysMod piano ~200). Pico build 116 KB flash, 251 KB RAM (47.8 %).
+- Open: not played; CPU on Pico unmeasured (the bow table divides per sample per voice); voicing by ear; bow patches need retuning; no vibrato / bend.
