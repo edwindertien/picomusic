@@ -1,6 +1,6 @@
 # Digital synthesis: a reader built on the picomusic tower
 
-An illustrated tour of digital sound synthesis, from sampling and oscillators to FM, sampling and physical models. Every chapter ends with what runs on the Pico 2 tower. Figures are computed illustrations (not measurements of the Pico); numbers marked as measured come from the project's own documentation and tests. A PDF and a standalone HTML version of this reader are in the same folder.
+An illustrated tour of digital sound synthesis, from sampling and oscillators to FM, physical models and sampled drums. Every chapter ends with what runs on the Pico 2 tower. Figures are computed illustrations (not measurements of the Pico); numbers marked as measured come from the project's own documentation and tests. The demo recordings are in the repository's `audio/` folder. A PDF and a standalone HTML version of this reader are in the same folder.
 
 ## Contents
 
@@ -13,24 +13,24 @@ An illustrated tour of digital sound synthesis, from sampling and oscillators to
 7. [Divide-down organs and string machines](#divide-down-organs-and-string-machines)
 8. [Sampling](#sampling)
 9. [Drum synthesis](#drum-synthesis)
-10. [FM synthesis and the DX7](#fm-synthesis-and-the-dx7)
-11. [Formants and the choir](#formants-and-the-choir)
-12. [Speech chips, LPC and the Furby](#speech-chips-lpc-and-the-furby)
-13. [Effects](#effects)
-14. [Real-time engineering on a microcontroller](#real-time-engineering-on-a-microcontroller)
-15. [What the engines sound like](#what-the-engines-sound-like)
-16. [What is missing, and what to build next](#what-is-missing-and-what-to-build-next)
-17. [Reading list and glossary](#reading-list-and-glossary)
+10. [Physical modelling: strings](#physical-modelling-strings)
+11. [FM synthesis and the DX7](#fm-synthesis-and-the-dx7)
+12. [Formants and the choir](#formants-and-the-choir)
+13. [Speech chips, LPC and the Furby](#speech-chips-lpc-and-the-furby)
+14. [Effects](#effects)
+15. [Real-time engineering on a microcontroller](#real-time-engineering-on-a-microcontroller)
+16. [What the engines sound like](#what-the-engines-sound-like)
+17. [What is missing, and what to build next](#what-is-missing-and-what-to-build-next)
+18. [Reading list and glossary](#reading-list-and-glossary)
 
 ---
-
 **Chapter 0**
 
 # Before the first sample
 
-*Seventeen ways to make a sound, one small chip to make them on.*
+*Many ways to make a sound, one small chip to make them on.*
 
-This reader follows the instruments in the *picomusic* project (a tonewheel organ, an analog synth, a string machine, a bass synth, a drum machine, a sampled piano and a DX7-style FM synth, plus a formant choir and an LPC Furby sampler) and uses them as a tour through digital sound synthesis. Each chapter starts with the instrument or sound that people originally built, explains how it is turned into numbers, goes down to the details that real instruments and plug-ins care about, and ends with what that looks like on a Raspberry Pi Pico 2.
+This reader follows the instruments in the *picomusic*  project (a tonewheel organ, an analog synth, a string machine, a bass synth, a drum machine, a sampled piano and a DX7-style FM synth, plus a formant choir and an LPC Furby sampler, and since then a sampled drum machine with gated reverb and a physically modelled string instrument) and uses them as a tour through digital sound synthesis. Each chapter starts with the instrument or sound that people originally built, explains how it is turned into numbers, goes down to the details that real instruments and plug-ins care about, and ends with what that looks like on a Raspberry Pi Pico 2.
 
 ![The hardware every instrument runs on: Pico 2 at the bottom, then the USB/MIDI shield, the audio shield and the LCD shield on top.](images/tower.jpg)
 
@@ -43,7 +43,7 @@ A synthesizer is a program that must produce one new number every 1/44100 of a s
 - **44 100**: samples per second, stereo, 16 bit
 - **5 442**: core cycles per sample at 240 MHz
 - **5.8 ms**: one 256-frame audio buffer
-- **2**: Cortex-M33 cores, one for audio, one for everything else
+- **2**: Cortex-M33 cores: one for audio, one for everything else
 
 5 442 cycles sounds like a lot until you have 16 voices, each with several oscillators, a filter, envelopes and then effects. The RP2350 has a hardware floating-point unit and hardware divide, which is why most of the engines use plain floats. It has no cache-friendly big memory (520 KB of SRAM, 4 MB of flash for code and samples), which is why memory shows up as a design constraint in the sampling chapter.
 
@@ -65,7 +65,7 @@ Air pressure over time is a continuous curve. A digital system keeps only its va
 
 *Top: a 5 kHz sine is described well by about nine samples per cycle. Bottom: a 39.1 kHz sine produces exactly the same samples as a 5 kHz one. Frequencies above Nyquist fold back as aliases.*
 
-Real instruments never have this problem, because air does not sample. A digital oscillator that generates a sharp-edged wave (sawtooth, square) contains harmonics that extend far above 22 kHz. Those harmonics do not disappear; they *fold* down into the audible range at frequencies that have no musical relationship to the note. This is aliasing, and it is the single most important difference between a good and a bad virtual instrument.
+Real instruments never have this problem, because air does not sample. A digital oscillator that generates a sharp-edged wave (sawtooth, square) contains harmonics that extend far above 22 kHz. Those harmonics do not disappear; they *fold*  down into the audible range at frequencies that have no musical relationship to the note. This is aliasing, and it is the single most important difference between a good and a bad virtual instrument.
 
 ## Where aliasing comes from
 
@@ -102,7 +102,7 @@ An **analog VCO** charges a capacitor and resets it, producing a sawtooth whose 
 
 ## The digital oscillator: a phase accumulator
 
-Nearly every digital oscillator is a counter. Each sample, a *phase* register is incremented by a step proportional to the frequency, and wraps around at one cycle. The phase then picks a value: directly (the phase itself is a sawtooth), through a comparison (square), or through a table lookup (sine, or any single cycle you stored).
+Nearly every digital oscillator is a counter. Each sample, a *phase*  register is incremented by a step proportional to the frequency, and wraps around at one cycle. The phase then picks a value: directly (the phase itself is a sawtooth), through a comparison (square), or through a table lookup (sine, or any single cycle you stored).
 
 ![A phase accumulator (left) wraps at 1. A one-cycle table (middle) is read at that phase. The result (right) is a sine whose pitch is set by the step size alone.](images/n02_phase_accumulator.png)
 
@@ -112,7 +112,7 @@ Integer phase is attractive: a 32-bit unsigned register wraps for free, and the 
 
 ## Wavetables and the stack
 
-A **wavetable** oscillator reads a stored cycle. Store many cycles with slowly changing shapes and sweep the position (by hand, an envelope or an LFO) and you have the *wavetable scanning* of PPG, Waldorf and Serum-style instruments. Table size sets the noise floor; interpolating between table entries cleans it up. A correct implementation keeps a version of each table per octave, with the harmonics above Nyquist already removed.
+A **wavetable** oscillator reads a stored cycle. Store many cycles with slowly changing shapes and sweep the position (by hand, an envelope or an LFO) and you have the *wavetable scanning*  of PPG, Waldorf and Serum-style instruments. Table size sets the noise floor; interpolating between table entries cleans it up. A correct implementation keeps a version of each table per octave, with the harmonics above Nyquist already removed.
 
 ![A wavetable stack: each line is one stored cycle. Moving a position control smoothly morphs the timbre.](images/n04_wavetable_scan.png)
 
@@ -130,7 +130,7 @@ Other approaches: DPW (differentiate a parabolic wave), minBLEP (precomputed min
 
 > ### \[Pico 2 tower\] Wavetable, PolyBLEP and one that doesn't bother
 >
-> - **Analog synth:** two phase-accumulator oscillators read a 4096-point single-cycle table. The saw and square tables are *not* band-limited, so high notes alias; the filter hides most of it (a documented limitation).
+> - **Analog synth:** two phase-accumulator oscillators read a 4096-point single-cycle table. The saw and square tables are *not*  band-limited, so high notes alias; the filter hides most of it (a documented limitation).
 > - **Bass and string machine:** PolyBLEP saws and squares. On the PC the test measures at least 15 dB less alias energy than a naive saw at every pitch from C4 to C8.
 > - **808 drum hats:** six naive squares on purpose. Some aliasing sounds right for metal, and the hat is mostly noise anyway.
 >
@@ -154,10 +154,10 @@ Subtractive synthesis takes a harmonically rich oscillator and carves it with a 
 
 ## Digital implementation
 
-1.  **Direct translation.** Replace each stage by a one-pole recursion `y += g·(x − y)`, with `g` from the cutoff. Cheap, but the cutoff-to-`g` mapping is only right at low frequencies, and the feedback loop has a one-sample delay that detunes the resonance.
-2.  **Nonlinear stages.** The real transistor pairs saturate (`tanh`-like). Models such as Huovilainen's put a saturation in every stage. Resonance then becomes level-dependent, which is a lot of the "character".
-3.  **Zero-delay feedback (TPT).** Solve the feedback loop within the sample instead of using last sample's value. Self-oscillation stays in tune and the cutoff is accurate up to near Nyquist. This is the approach of most modern analog-modelling plug-ins.
-4.  **Oversampling.** Saturating filters create harmonics; running them 2× or 4× oversampled reduces aliasing at a multiplied cost.
+1. **Direct translation.** Replace each stage by a one-pole recursion `y += g·(x − y)`, with `g` from the cutoff. Cheap, but the cutoff-to-`g` mapping is only right at low frequencies, and the feedback loop has a one-sample delay that detunes the resonance.
+2. **Nonlinear stages.** The real transistor pairs saturate (`tanh`-like). Models such as Huovilainen's put a saturation in every stage. Resonance then becomes level-dependent, which is a lot of the "character".
+3. **Zero-delay feedback (TPT).** Solve the feedback loop within the sample instead of using last sample's value. Self-oscillation stays in tune and the cutoff is accurate up to near Nyquist. This is the approach of most modern analog-modelling plug-ins.
+4. **Oversampling.** Saturating filters create harmonics; running them 2× or 4× oversampled reduces aliasing at a multiplied cost.
 
 ## Stability and tuning are the details that matter
 
@@ -166,13 +166,19 @@ A digital filter has a ceiling beyond which it becomes unstable, and a mapping t
 > ### \[Pico 2 tower\] Two ladders, one lesson learned the hard way
 >
 > - **Analog synth:** a Huovilainen-topology ladder (`s += g·(sat(in) − sat(s))` per stage, resonance from stage 4). Its coefficient becomes unstable above about 14 kHz nominal, so the cutoff ceiling is fixed at 12 kHz, where the filter is open anyway.
-> - **Bass synth:** while building it, the team worked the loop out exactly and found that the synth's `g = tan(π f / fs)` placed the real pole at about *half* the nominal frequency. The bass uses exact coefficients with a measured compensation. Result: it self-oscillates within 0.4 cents of the target from 55 Hz to 3.5 kHz and tracks the keyboard.
+> - **Bass synth:** while building it, the team worked the loop out exactly and found that the synth's `g = tan(π f / fs)` placed the real pole at about *half*  the nominal frequency. The bass uses exact coefficients with a measured compensation. Result: it self-oscillates within 0.4 cents of the target from 55 Hz to 3.5 kHz and tracks the keyboard.
 >
 > ![Measured on the bass synth's own filter code. Left: response with rising resonance. Middle: self-oscillation lands on the nominal cutoff, whereas the old mappin](images/bass_ladder.png)
 >
 > *Measured on the bass synth's own filter code. Left: response with rising resonance. Middle: self-oscillation lands on the nominal cutoff, whereas the old mapping would sit near 0.5. Right: pitch error stays within ±10 cents.*
 >
 > The ladder runs at 44.1 kHz without oversampling; with high resonance on high notes some aliasing is possible (not measured), which is why the cutoff is capped at 5.5 kHz in the bass.
+
+🔊 **Analog synth**: [demo_synth.mp3](../../audio/demo_synth.mp3)
+
+🔊 **Bass synth**: [demo_bass.mp3](../../audio/demo_bass.mp3)
+
+🔊 **MS-20 style synth**: [demo_ms20.mp3](../../audio/demo_ms20.mp3)
 
 **Chapter 4**
 
@@ -197,7 +203,7 @@ A piano string rings and fades; an organ holds until the key is released; a viol
 
 > ### \[Pico 2 tower\] Control at 2 756 Hz, voices that fade before they are stolen
 >
-> Every engine advances its envelopes, LFOs and parameter smoothing once per 16 samples (`CONTROL_DIV`, 2 756 Hz) and interpolates in between. Polyphony is a limit on *sounding* notes plus a slightly larger pool of slots, so a stolen voice can fade out for a few milliseconds in a spare slot while the new note starts in a free one. A compile-time check enforces that the pool is bigger than the limit.
+> Every engine advances its envelopes, LFOs and parameter smoothing once per 16 samples (`CONTROL_DIV`, 2 756 Hz) and interpolates in between. Polyphony is a limit on *sounding*  notes plus a slightly larger pool of slots, so a stolen voice can fade out for a few milliseconds in a spare slot while the new note starts in a free one. A compile-time check enforces that the pool is bigger than the limit.
 >
 > ![What happens at the polyphony limit in the analog synth: the new note starts in a free slot while the stolen voice fades.](images/syn_voices.png)
 >
@@ -256,6 +262,8 @@ A plain sum of sines is clinical. The organ sound needs **key click** (a short n
 >
 > *The governor keeps the audio core under 80 % load.*
 
+🔊 **Tonewheel organ**: [demo_tonewheel.mp3](../../audio/demo_tonewheel.mp3)
+
 **Chapter 6**
 
 # Divide-down organs and string machines
@@ -264,7 +272,7 @@ A plain sum of sines is clinical. The organ sound needs **key click** (a short n
 
 ## Origins
 
-The ARP/Solina String Ensemble (1974) did not model violins at all. It produced a sawtooth for every note (from divider chains), shaped it with a few fixed band-pass filters labelled *cello*, *viola*, *violin* and *bass*, and then ran everything through a lush stereo chorus built on bucket-brigade delay chips. The chorus is the instrument: it blurs the saw into something that sounds like many players.
+The ARP/Solina String Ensemble (1974) did not model violins at all. It produced a sawtooth for every note (from divider chains), shaped it with a few fixed band-pass filters labelled *cello*, *viola*, *violin*  and *bass*, and then ran everything through a lush stereo chorus built on bucket-brigade delay chips. The chorus is the instrument: it blurs the saw into something that sounds like many players.
 
 ![The string machine signal path. Notice that only the voices are per-note; the filters and the ensemble are shared.](images/st_pipe.png)
 
@@ -288,6 +296,10 @@ The ARP/Solina String Ensemble (1974) did not model violins at all. It produced 
 >
 > *The ensemble section: delay taps, LFO phases and the stereo spread.*
 
+🔊 **String machine**: [demo_strings.mp3](../../audio/demo_strings.mp3)
+
+🔊 **Omni ensemble**: [demo_omni.mp3](../../audio/demo_omni.mp3)
+
 **Chapter 7**
 
 # Sampling
@@ -300,13 +312,15 @@ The Mellotron (1963) played tape strips, one per key. The Fairlight and the Sync
 
 ## Digital implementation: the three problems
 
-1.  **Pitch.** Nobody records all 88 keys at all dynamics, so a sample is reused for nearby notes by reading it faster or slower (a phase increment that is not a whole number) with interpolation between samples. Shifting more than a few semitones starts to change the character and alias.
-2.  **Dynamics.** A hard-struck string is not a loud soft-struck string; it is brighter and different. So the instrument keeps several **velocity layers** and either switches or crossfades between them.
-3.  **Length and memory.** A piano note rings for 20 seconds. Looping a sustain section (with a seamless crossfaded loop point) lets a short recording sustain; compression lets more fit.
+1. **Pitch.** Nobody records all 88 keys at all dynamics, so a sample is reused for nearby notes by reading it faster or slower (a phase increment that is not a whole number) with interpolation between samples. Shifting more than a few semitones starts to change the character and alias.
+2. **Dynamics.** A hard-struck string is not a loud soft-struck string; it is brighter and different. So the instrument keeps several **velocity layers** and either switches or crossfades between them.
+3. **Length and memory.** A piano note rings for 20 seconds. Looping a sustain section (with a seamless crossfaded loop point) lets a short recording sustain; compression lets more fit.
 
 ![IMA ADPCM: each sample is stored as a 4-bit difference from a predicted value, and the step size grows or shrinks to follow the signal. Error is largest in the ](images/n10_adpcm.png)
 
 *IMA ADPCM: each sample is stored as a 4-bit difference from a predicted value, and the step size grows or shrinks to follow the signal. Error is largest in the first moment, while the step adapts.*
+
+Short drum hits are the easy case of the same machinery: no loops and no velocity layers, just one-shot playback at a few pitches. The sampled drum machine in [chapter 8](#ch8) shows it.
 
 ## Nitty-gritty
 
@@ -341,6 +355,8 @@ The Mellotron (1963) played tape strips, one per key. The Fairlight and the Sync
 > ![Piano engine architecture.](images/pi_arch.png)
 >
 > *Piano engine architecture.*
+
+🔊 **Sampled piano**: [demo_piano.mp3](../../audio/demo_piano.mp3)
 
 **Chapter 8**
 
@@ -381,7 +397,87 @@ The Roland TR-808 (1980) made drums out of a handful of circuits: a **bridged-T 
 >
 > *The drum editor, pattern page.*
 
+## The other half: sampled drums and gated reverb
+
+The 808 is synthesized, but the machines that followed it (Linn LM-1 and LM-2, Oberheim DMX, the Roland CR-78 and TR-505) played back **recordings** of real drums, and the sound of 1980s pop came from what was done to the snare afterwards: **gated reverb**. A long, dense reverb is fed with the snare and then cut off abruptly by a gate, so the room blooms and stops dead instead of fading.
+
+> ### \[Pico 2 tower\] Sampled drums with a gated reverb
+>
+> - **Sampler.** Sixteen instruments (BD, SD, toms, hats, cymbals, clap and so on) play from a kit stored in flash. Pitch (**TUNE**, plus or minus an octave) is a linear-interpolated read at a different speed, **DECAY** an exponential envelope, **TONE** a one-pole low-pass, and velocity goes through a curve. Closed hat chokes open hat, as on the hardware. Changing kit is race-free: core 0 only posts a request, and the audio core swaps the kit at its next control tick.
+> - **Gated reverb.** Each drum has a send level. The send is high-passed at 240 Hz, then goes into six damped comb filters and two all-passes per channel (the Schroeder/Moorer layout from chapter 11). A gate follows the input level: while it is open the comb feedback is 0.935, so the tail is long; when the hold time (**GATE**, 40 to 520 ms) ends, the gate closes in 9 ms and the feedback drops to 0.20, which kills the tail. **RVB** sets the amount.
+> - **Denormals.** When the reverb is idle its signal decays towards zero and floating-point numbers become denormal, which are many times slower on some processors (the idle reverb ran 3.5 times slower on a PC). A tiny alternating offset of 1e-15 in the feedback paths keeps them normal at no audible cost.
+> - **Real kits stay out of the repository.** The shipped kit is synthesized for the purpose. A converter (`tools/sdrums/build_rom.py`) turns any folder of WAV files into a flash image, and a fetch script downloads community LM-2, CR-78 and TR-505 sample sets into a git-ignored header on the user's own machine. Their licence status could not be verified, so they are never committed.
+>
+> ![Gated reverb on a snare: the tail with the gate open and the tail cut after the hold time.](images/sd_gated_reverb.png)
+>
+> *Gated reverb on a snare: the tail blooms while the gate is open and is cut after the hold time.*
+>
+> ![The reverb page of the sampled drum machine display.](images/sd_panel_rev.png)
+>
+> *The reverb page of the display, rendered by the real display code.*
+>
+> On the host tests the whole sampler passes 42 checks, including the gate and choke behaviour. The hardware run has not been done yet.
+
+🔊 **Synthesized drum machine**: [demo_drums.mp3](../../audio/demo_drums.mp3)
+
+🔊 **Sampled drums with gated reverb (demo kit)**: [demo_sdrums.mp3](../../audio/demo_sdrums.mp3)
+
 **Chapter 9**
+
+# Physical modelling: strings
+
+*Do not store the sound of a string. Simulate the string.*
+
+## Origins
+
+In 1983 Kevin Karplus and Alex Strong found that a short delay line filled with noise and fed back through a gentle low-pass filter rings like a plucked string. Julius O. Smith generalised this into **digital waveguides** (1980s to 1990s): a vibrating string carries two waves, one travelling each way, so it is modelled as two delay lines with the reflections at the ends as filters. The same structure models flutes, brass and bowed strings. Commercial descendants include Yamaha's VL1 (1994) and the modelled instruments in many plug-in collections.
+
+## Digital implementation
+
+1. **The loop sets the pitch.** A wave takes (delay length) samples to go round, so the period is the total delay. At 44.1 kHz an A at 110 Hz is 401 samples. Whole-sample delays are far too coarse, so a first-order **all-pass** adds the fractional part: it changes phase, not level.
+2. **The loss filter sets the decay and the colour.** At the bridge end a one-pole low-pass with gain just under one removes high harmonics faster than low ones, as real strings do. The model fits the filter from two musician-friendly numbers, the time to fall 60 dB (T60) and a tone control.
+3. **Where you pluck matters.** A wave injected at the pick position travels both ways, and the two copies reach the bridge at different times. Frequencies whose period divides the pick distance cancel: a comb filter that comes for free from the structure, with no filter to compute. Plucked near the bridge it sounds thin and nasal, near the middle round and hollow.
+4. **A bow is a nonlinear friction.** While the bow and the string move together (*stick*) the bow keeps pushing; when the string's velocity differs too much the bow lets go (*slip*) until it catches again. A single function of the velocity difference, the **friction table**, gives the whole behaviour. The model uses the form in Smith's and the STK's bowed string, whose slope depends on bow pressure; the string settles into a stick-slip cycle at its own pitch (Helmholtz motion).
+5. **The body is a handful of resonators.** A guitar's top plate and a violin's body colour the sound with a few strong resonances. Three parallel resonators (guitar 100, 205 and 410 Hz; violin 280, 460 and 1300 Hz) get close enough for a single-chip instrument. This is the idea of **commuted synthesis**: put the body at the end rather than simulating wood.
+
+![The waveguide string: two delay lines with the loss filter and tuning all-pass at the bridge, the pick-position comb, and the bowed friction curve.](images/wg_string_models.png)
+
+*The waveguide string models: the plucked loop, its pick-position comb, and the bowed friction.*
+
+## Nitty-gritty
+
+- **Tuning drifts at high notes.** The all-pass delay is accurate at low frequencies and off by a few cents near the top; the bowed test needs a looser tolerance there, and it is the honest limit of the first-order tuner.
+- **The bowed regime is chaotic at the edge.** Level can differ a few dB from one run to the next in the stick-slip regime, so the tests check it with wide tolerances and the demo notes are chosen to be stable.
+- **Level compensation per key.** A string model is not equally loud on every key. A per-key gain table, measured from the engine itself, evens it out (pluck gain falls from +7.4 dB at the bottom to about -13 dB at the top).
+- **Excitation sets the instrument.** The same string with a soft bump, a hard pulse, a noise burst or a bow gives nylon, steel, harp, banjo, violin.
+
+> ### \[Pico 2 tower\] Plucked and bowed strings on one engine
+>
+> - **Eight voices, ten patches:** Nylon guitar, Steel guitar, Harp, Banjo, Pluck bass, Violin, Cello, Double bass, Bowed pad and Scratchy bow. Each voice owns two delay lines of 1024 samples, so 8 KB of state per voice.
+> - **Plucked:** a zero-mean pulse (the derivative of a small bump, so no DC enters the loop) is injected into both lines at the pick point. Noise controlled by ATCK adds the pick click, and releasing the key switches on a damper that shortens the decay.
+> - **Bowed:** the bow speed ramps up and down with the attack and release controls, a bit of rosin noise is added, and the bow lifts when the key is let go.
+> - **Controls:** HARD (also on the mod wheel), DECY, TONE, POS (pick or bow position), ATCK, BODY, NOIS and VOL, plus eight effects shared with the other instruments.
+> - **Division of work:** all maths-library work (loop lengths, the all-pass coefficient, the loss filter fit) happens on core 0 when a note starts, and the audio core only runs adds, multiplies and table lookups.
+> - **Cost:** the build uses 116 KB of flash and 251 KB of RAM (47.8 %). On a PC the benchmark is about 40 ns for an idle audio block per sample, 60 to 76 ns for one bowed note and 271 ns for eight bowed notes with effects; these are relative PC timings, not Pico figures.
+> - **Status:** verified on the host by 92 automated checks (pitch, decay, pick-position comb, attack, release, level) and by listening to offline renders. It has not yet been run on the hardware.
+>
+> ![The plucked-string display page.](images/wg_panel_pluck.png)
+>
+> *The plucked page: decay curve and pick position.*
+>
+> ![The bowed-string display page.](images/wg_panel_bow.png)
+>
+> *The bowed page shows the bow-stroke envelope instead of a decay.*
+>
+> ![Spectrogram of the waveguide demo: plucked notes with a comb pattern, bowed notes with steady harmonics.](images/wg_spectrogram.png)
+>
+> *Spectrogram of the demo: plucked notes decay with the highs first; bowed notes hold steady lines with a little bow noise.*
+
+🔊 **Waveguide strings: plucked and bowed**: [demo_waveguide.mp3](../../audio/demo_waveguide.mp3)
+
+🔊 **PhysMod: piano, Wurlitzer, Rhodes, clavinet**: [demo_physmod.mp3](../../audio/demo_physmod.mp3)
+
+**Chapter 10**
 
 # FM synthesis and the DX7
 
@@ -389,7 +485,7 @@ The Roland TR-808 (1980) made drums out of a handful of circuits: a **bridged-T 
 
 ## Origins
 
-John Chowning discovered in 1967, and published in 1973, that using one audio-rate oscillator to vary the frequency of another produces a rich, controllable spectrum from two sines. Yamaha licensed it and the **DX7** (1983) became the sound of the decade: electric pianos, bells, bass, marimbas. The instrument has six **operators**, each a sine oscillator with its own envelope, wired together in one of **32 algorithms**. An operator is a *carrier* if you hear it and a *modulator* if it feeds another.
+John Chowning discovered in 1967, and published in 1973, that using one audio-rate oscillator to vary the frequency of another produces a rich, controllable spectrum from two sines. Yamaha licensed it and the **DX7** (1983) became the sound of the decade: electric pianos, bells, bass, marimbas. The instrument has six **operators**, each a sine oscillator with its own envelope, wired together in one of **32 algorithms**. An operator is a *carrier*  if you hear it and a *modulator*  if it feeds another.
 
 ![Three of the 32 DX7 algorithms. Arrows run from modulator to the operator it modulates; orange operators are carriers; fb is operator feedback.](images/n09_fm_algorithms.png)
 
@@ -397,7 +493,7 @@ John Chowning discovered in 1967, and published in 1973, that using one audio-ra
 
 ## Why it works
 
-A carrier at frequency *fc* modulated by a sine at *fm* with index *I* has sidebands at *fc ± k·fm* whose amplitudes are Bessel functions Jₖ(*I*). Low index: almost a pure sine. Rising index: energy spreads outward. When fm : fc is a simple ratio the sidebands land on harmonics and the sound is pitched; with an irrational ratio they do not, and you get bells.
+A carrier at frequency *fc*  modulated by a sine at *fm*  with index *I*  has sidebands at *fc ± k·fm*  whose amplitudes are Bessel functions Jₖ(*I*). Low index: almost a pure sine. Rising index: energy spreads outward. When fm: fc is a simple ratio the sidebands land on harmonics and the sound is pitched; with an irrational ratio they do not, and you get bells.
 
 ![Sidebands of one carrier. Left to right: a small index gives few sidebands, a bigger one spreads energy, and an irrational ratio (right) makes the components in](images/n08_fm_spectra.png)
 
@@ -419,7 +515,9 @@ A carrier at frequency *fc* modulated by a sine at *fm* with index *I* has sideb
 > - It accepts **DX7 32-voice SysEx banks** over UART, USB device and USB host, with checksum and truncation checks. Banks are not stored in flash; a 4 104-byte dump takes about 1.4 s over a DIN cable.
 > - Verified on the PC: all 32 carrier counts, VMEM round trip, pitch accuracy and the sideband amplitudes against exact Bessel functions. Not reproduced: the pitch envelope, oscillator key sync, LFO key sync; envelope and LFO shapes are approximations, so it will not match a real DX7 or Dexed patch exactly. It has been played on the tower and works. CPU load has not been measured.
 
-**Chapter 10**
+🔊 **DX7-style FM**: [demo_dx7.mp3](../../audio/demo_dx7.mp3)
+
+**Chapter 11**
 
 # Formants and the choir
 
@@ -429,7 +527,7 @@ A carrier at frequency *fc* modulated by a sine at *fm* with index *I* has sideb
 
 A voice is two things in series. The vocal folds open and close tens to hundreds of times a second and make a buzzing pulse train, rich in harmonics and falling at roughly 6 dB per octave. The throat, mouth and nose then act as a tube with resonances, the **formants**, which boost the harmonics that sit near them. The vowel you hear is set almost entirely by the first two or three formants (F1 and F2 mostly); the pitch is set by the folds. Move your jaw and the formants move while the pitch stays: that separation of **source** and **filter** is the whole idea of formant synthesis.
 
-The idea is old. Von Kempelen's speaking machine (1791) blew air through reed and leather. Dudley's Voder (1939) had a human operator play ten band filters from a keyboard. Klatt's cascade/parallel synthesizer (1980) and the Csound vowel tables made it a standard computer-music tool. String machines and the Mellotron "choir" patch came from another direction (sampling real voices), but the *formant* choir is the one that can change vowel while it sings.
+The idea is old. Von Kempelen's speaking machine (1791) blew air through reed and leather. Dudley's Voder (1939) had a human operator play ten band filters from a keyboard. Klatt's cascade/parallel synthesizer (1980) and the Csound vowel tables made it a standard computer-music tool. String machines and the Mellotron "choir" patch came from another direction (sampling real voices), but the *formant*  choir is the one that can change vowel while it sings.
 
 ![A sawtooth source (left), five formant resonances of a tenor 'a' (middle) and the product: the same harmonics, reshaped (right). Computed from the vowel table in the choir firmware.](images/n21_source_filter.png)
 
@@ -454,7 +552,7 @@ The idea is old. Von Kempelen's speaking machine (1791) blew air through reed an
 
 ## Where it stops
 
-Formant synthesis makes vowels, not words. Consonants are short noises and bursts that need their own models; and a plain filter bank has no input: it cannot copy a spoken sentence. Give it an input signal, measure the level in each band and drive the same bank from that, and you have a **channel vocoder**. That needs a second audio input; the tower's shields are output only (see chapter 15).
+Formant synthesis makes vowels, not words. Consonants are short noises and bursts that need their own models; and a plain filter bank has no input: it cannot copy a spoken sentence. Give it an input signal, measure the level in each band and drive the same bank from that, and you have a **channel vocoder**. That needs a second audio input; the tower's shields are output only (see chapter 16).
 
 > ### \[Pico 2 tower\] The choir
 >
@@ -466,7 +564,9 @@ Formant synthesis makes vowels, not words. Consonants are short noises and burst
 >
 > *The choir's control panel on the LCD, a chord held.*
 
-**Chapter 11**
+🔊 **Formant choir**: [demo_choir.mp3](../../audio/demo_choir.mp3)
+
+**Chapter 12**
 
 # Speech chips, LPC and the Furby
 
@@ -474,9 +574,9 @@ Formant synthesis makes vowels, not words. Consonants are short noises and burst
 
 ## Origins
 
-In 1978 Texas Instruments sold the Speak & Spell. It could say words from a few kilobytes of ROM, a thing that was impossible with recorded samples at the time. The trick was **linear predictive coding** (LPC): do not store the waveform, store the *filter* that the vocal tract was at each moment, plus whether it was buzzing or hissing and how loud. Later toys and arcade machines used the same idea; toys of that era used chips of this kind, and the metallic, slightly underwater quality of an LPC voice is what the Furby instrument below deliberately reproduces.
+In 1978 Texas Instruments sold the Speak & Spell. It could say words from a few kilobytes of ROM, a thing that was impossible with recorded samples at the time. The trick was **linear predictive coding** (LPC): do not store the waveform, store the *filter*  that the vocal tract was at each moment, plus whether it was buzzing or hissing and how loud. Later toys and arcade machines used the same idea; toys of that era used chips of this kind, and the metallic, slightly underwater quality of an LPC voice is what the Furby instrument below deliberately reproduces.
 
-LPC is the formant idea of chapter 10 made automatic. Instead of a human choosing five formant frequencies from a table, an algorithm looks at a few milliseconds of a real recording and finds the all-pole filter that best predicts each sample from the previous twelve. The filter's frequency response is a smooth envelope that follows the formants, and the part of the signal it cannot predict, the residual, is roughly a pulse train (voiced) or noise (unvoiced).
+LPC is the formant idea of chapter 11 made automatic. Instead of a human choosing five formant frequencies from a table, an algorithm looks at a few milliseconds of a real recording and finds the all-pole filter that best predicts each sample from the previous twelve. The filter's frequency response is a smooth envelope that follows the formants, and the part of the signal it cannot predict, the residual, is roughly a pulse train (voiced) or noise (unvoiced).
 
 ![What a speech chip stores per second. LPC is more than 7 times smaller than 4-bit ADPCM and about 30 times smaller than 16-bit PCM.](images/n23_speech_rates.png)
 
@@ -497,13 +597,14 @@ Playback is the source-filter model run forwards. An **excitation** (a pulse tra
 ```
 pulses / noise  x gain  ->  stage 12 -> ... -> stage 2 -> stage 1  ->  de-emphasis  ->  out
                               k12                k2        k1
+
 ```
 
 An old trick gives a free **formant** control: run the lattice a little faster or slower than the audio rate. All the resonances move together, up or down, while the pulse pitch stays where it was: a smaller or larger vocal tract. Another gives speed: advance through the frames faster or slower, and the words get quicker without getting higher.
 
 ## Pico 2: the Furby sampler
 
-The *picomusic* Furby instrument plays an LPC ROM built from recordings of a real Furby (not included in the project: the sounds are the manufacturer's and are copyrighted, so a script downloads them from archive.org for the user and builds the ROM locally). Each frame is 15 bytes: gain, pitch, voicing and twelve reflection coefficients. At about 100 frames per second a second of speech costs about 1.5 KB, so 178 sounds fit comfortably in flash.
+The *picomusic*  Furby instrument plays an LPC ROM built from recordings of a real Furby (not included in the project: the sounds are the manufacturer's and are copyrighted, so a script downloads them from archive.org for the user and builds the ROM locally). Each frame is 15 bytes: gain, pitch, voicing and twelve reflection coefficients. At about 100 frames per second a second of speech costs about 1.5 KB, so 178 sounds fit comfortably in flash.
 
 > ### \[Pico 2 tower\] Four ways to play a chip
 >
@@ -531,9 +632,15 @@ The *picomusic* Furby instrument plays an LPC ROM built from recordings of a rea
 - **Pre-emphasis and the brightness shelf.** Speech analysed with a flat spectrum loses its highs, so the analysis uses pre-emphasis and the playback undoes it; a small shelf at about 3 kHz restores brightness (fitted on only six files, so a rough tuning).
 - **Limits.** LPC is poor at sounds that are not filtered pulses: purrs, burps and anything with a strong subharmonic come out weaker than the original. Twelve poles are enough for vowels, not for fine detail.
 
-> **Honest status:** the Furby sampler builds for the Pico (about 125 to 130 KB of flash with the demo ROM, about 526 KB with a full ROM) and passes its host tests, including a random-event torture test with two threads, an emulated display and the download script's logic. It has not been run on the hardware, the Pico's CPU load is not measured (a PC benchmark gives about 134 ns per sample for 12 voices, a relative figure) and the archive.org download step could not be tested from the sandbox. The Furby artwork is the project's own design.
+> ### \[Pico 2 tower\] Honest status
+>
+> the Furby sampler builds for the Pico (about 125 to 130 KB of flash with the demo ROM, about 526 KB with a full ROM) and passes its host tests, including a random-event torture test with two threads, an emulated display and the download script's logic. It has not been run on the hardware, the Pico's CPU load is not measured (a PC benchmark gives about 134 ns per sample for 12 voices, a relative figure) and the archive.org download step could not be tested from the sandbox. The Furby artwork is the project's own design.
 
-**Chapter 12**
+🔊 **Furby (LPC)**: [demo_furby.mp3](../../audio/demo_furby.mp3)
+
+🔊 **Furby choir mode**: [demo_furby_choir.mp3](../../audio/demo_furby_choir.mp3)
+
+**Chapter 13**
 
 # Effects
 
@@ -557,7 +664,7 @@ Distortion is a sudden gain change, so it creates harmonics without limit. Cures
 >
 > The piano's effects were extracted to a shared `stereo_fx.h`, which now serves the DX7 as well: **wah** (pedal or auto), **tremolo / auto-pan**, **chorus**, and a **reverb** of four damped feedback combs and two all-passes per channel with different lengths left and right. The input passes a 150 Hz high-pass (bass notes were exciting the comb resonances), and the wet level is made independent of reverb time. RT60 measures 0.44 s, 0.89 s and 5.56 s at the size knob's 0, 64 and 127. Bypass is bit-exact. The tonewheel has its own overdrive, vibrato, chorus and Leslie; the strings its ensemble; the synth and the bass their overdrive.
 
-**Chapter 13**
+**Chapter 14**
 
 # Real-time engineering on a microcontroller
 
@@ -565,12 +672,12 @@ Distortion is a sudden gain change, so it creates harmonics without limit. Cures
 
 Everything above sits on a platform with rules. These are the ones that matter, and how the tower follows them.
 
-1.  **Never be late.** The audio loop has a hard deadline. No allocation, no printing, no waiting on a lock, no unbounded loops.
-2.  **Separate fast from slow.** Per-sample work does only adds and multiplies. Anything that needs `pow`, `exp`, `tan` (filter coefficients, pitch to frequency) is computed once, on the other core or at control rate, and handed over.
-3.  **Communicate without locks.** Single-producer/single-consumer ring buffers and single words each valid on their own. Panic and all-notes-off are *counters*, not events, so a full queue can never lose them.
-4.  **Keep the hot path in fast memory.** The audio loop runs from SRAM; every function it calls is forced inline so a flash cache miss cannot stall a sample.
-5.  **Measure.** The cycle counter gives each engine an honest CPU figure, and the governor turns it into polyphony.
-6.  **Prove it off-target.** The real firmware sources compile on a PC against mocked hardware and are tested with sanitizers, two-thread races and an I²S decoder model.
+1. **Never be late.** The audio loop has a hard deadline. No allocation, no printing, no waiting on a lock, no unbounded loops.
+2. **Separate fast from slow.** Per-sample work does only adds and multiplies. Anything that needs `pow`, `exp`, `tan` (filter coefficients, pitch to frequency) is computed once, on the other core or at control rate, and handed over.
+3. **Communicate without locks.** Single-producer/single-consumer ring buffers and single words each valid on their own. Panic and all-notes-off are *counters*, not events, so a full queue can never lose them.
+4. **Keep the hot path in fast memory.** The audio loop runs from SRAM; every function it calls is forced inline so a flash cache miss cannot stall a sample.
+5. **Measure.** The cycle counter gives each engine an honest CPU figure, and the governor turns it into polyphony.
+6. **Prove it off-target.** The real firmware sources compile on a PC against mocked hardware and are tested with sanitizers, two-thread races and an I²S decoder model.
 
 ![The core split: core 0 hands voices to core 1 with a memory barrier; core 1 owns a live voice.](images/syn_cores.png)
 
@@ -588,11 +695,11 @@ On a chip without a floating-point unit (RP2040, many DSPs) engines are written 
 >
 > Concrete figures from the project documentation: the overdrive costs about 250 to 300 cycles per sample while on, the tonewheel's governor allows as many notes as fit under 80 % load, and on the PC the string machine's 16 notes cost 175 ns per sample against 51 ns for the shared chain alone. Real Pico numbers for most engines are the first thing to record on the CPU square. Treat PC benchmarks as relative.
 
-**Chapter 14**
+**Chapter 15**
 
 # What the engines sound like
 
-*Spectrograms of the six demo recordings, rendered by the real firmware engines.*
+*Spectrograms of the demo recordings, rendered by the real firmware engines.*
 
 These are spectrograms (time across, frequency up, brightness for level) of the demo files rendered from the engines themselves. Each method leaves a visible fingerprint.
 
@@ -604,13 +711,53 @@ These are spectrograms (time across, frequency up, brightness for level) of the 
 
 *The bass synth's own spectrogram: the ladder cutoff sweeping across a saw spectrum.*
 
-**Chapter 15**
+Two newer engines leave their own fingerprints. The waveguide strings show plucked partials decaying from the top down and bowed notes as steady, evenly spaced lines; the sampled drums show the same vertical bars as the synthesized kit, plus the reverb tails cut short by the gate (figure in chapter 8). Listen to them below.
+
+![Spectrogram of the waveguide string demo.](images/wg_spectrogram.png)
+
+*The waveguide demo: plucked notes (left) and bowed notes (right).*
+
+## Listen
+
+Offline renders from the real firmware engines, in the `audio/` folder of the repository.
+
+🔊 **Tonewheel organ**: [demo_tonewheel.mp3](../../audio/demo_tonewheel.mp3)
+
+🔊 **Analog synth**: [demo_synth.mp3](../../audio/demo_synth.mp3)
+
+🔊 **String machine**: [demo_strings.mp3](../../audio/demo_strings.mp3)
+
+🔊 **Bass synth**: [demo_bass.mp3](../../audio/demo_bass.mp3)
+
+🔊 **Synthesized drums**: [demo_drums.mp3](../../audio/demo_drums.mp3)
+
+🔊 **Sampled piano**: [demo_piano.mp3](../../audio/demo_piano.mp3)
+
+🔊 **DX7-style FM**: [demo_dx7.mp3](../../audio/demo_dx7.mp3)
+
+🔊 **Formant choir**: [demo_choir.mp3](../../audio/demo_choir.mp3)
+
+🔊 **Furby**: [demo_furby.mp3](../../audio/demo_furby.mp3)
+
+🔊 **Furby and choir**: [demo_furby_choir.mp3](../../audio/demo_furby_choir.mp3)
+
+🔊 **MS-20**: [demo_ms20.mp3](../../audio/demo_ms20.mp3)
+
+🔊 **PhysMod**: [demo_physmod.mp3](../../audio/demo_physmod.mp3)
+
+🔊 **Omni**: [demo_omni.mp3](../../audio/demo_omni.mp3)
+
+🔊 **Sampled drums (demo kit)**: [demo_sdrums.mp3](../../audio/demo_sdrums.mp3)
+
+🔊 **Waveguide strings**: [demo_waveguide.mp3](../../audio/demo_waveguide.mp3)
+
+**Chapter 16**
 
 # What is missing, and what to build next
 
 *The strategies and instruments the tower does not have yet, ranked by how well they fit a Pico 2.*
 
-Seven instruments cover the classical core. Plug-in families such as Native Instruments' (Massive, FM8, Reaktor, Kontakt, Absynth, Razor, Prism and others) add several more ideas. This is the map of what the tower does not yet do.
+Fourteen instruments now cover the classical core, formant and LPC voices, physically modelled strings and piano, and sampled drums. Plug-in families such as Native Instruments' (Massive, FM8, Reaktor, Kontakt, Absynth, Razor, Prism and others) add several more ideas. This is the map of what the tower does not yet do.
 
 ![Methods against instruments. Teal = used in that instrument. Below the orange line: widely used strategies with no instrument yet.](images/n20_method_matrix.png)
 
@@ -620,15 +767,15 @@ Seven instruments cover the classical core. Plug-in families such as Native Inst
 
 ### Physical modelling
 
-Simulate the vibrating object. The simplest is **Karplus-Strong**: a delay line filled with noise and fed back through a mild low-pass filter rings like a plucked string. **Digital waveguides** extend it to bowed strings, flutes and brass; **commuted synthesis** folds in a body resonance.
+**Strings are done** (plucked and bowed, chapter 9). Still missing are the **wind and brass** members of the family: a flute or clarinet is a waveguide tube with a nonlinear reed or jet at one end, and a trumpet adds a lip model.
 
-**Fit: excellent.** One short delay line per voice, a few operations per sample. Dozens of voices are plausible.
+**Fit: excellent.** The waveguide engine already has the loop, the fractional tuning and the body; a bore with a reed table is a small addition.
 
 ### Modal synthesis
 
-A struck bar, bell or plate is a handful of damped resonances at inharmonic ratios. A bank of two-pole resonators excited by a short burst models marimba, vibraphone, bells, tines of an electric piano. (Native Instruments' Prism is, to my knowledge, built on this idea.)
+A struck bar, bell or plate is a handful of damped resonances at inharmonic ratios. A bank of two-pole resonators excited by a short burst models marimba, vibraphone, bells, tines of an electric piano. (Native Instruments' Prism is, to my knowledge, built on this idea.) **Partly built:** PhysMod's Wurlitzer and Rhodes use five such resonators per voice; mallet percussion and bells are not covered yet.
 
-**Fit: excellent.** 8 to 32 resonators per voice are cheap; a Rhodes or a vibraphone is a good next project.
+**Fit: excellent.** 8 to 32 resonators per voice are cheap; a vibraphone or a bell bank is a good next project.
 
 ### Wavetable scanning
 
@@ -656,7 +803,7 @@ Multiply the signal by a recorded impulse response: cabinets, spring tanks, real
 
 ### Vocoder, formants and spectral processing
 
-Split a voice into 10 to 20 bands, measure each band's level, and impose it on a carrier; or shape a spectrum with formant filters for choir sounds. The formant half is now built: see chapter 10 (the choir). The analysis half needs an audio input.
+Split a voice into 10 to 20 bands, measure each band's level, and impose it on a carrier; or shape a spectrum with formant filters for choir sounds. The formant half is now built: the choir (chapter 11) and the LPC Furby (chapter 12). The analysis half, a true vocoder, needs an audio input.
 
 **Fit: good.** A 16-band filter bank is a few hundred cycles per sample.
 
@@ -684,23 +831,22 @@ Zero-delay-feedback filters, component-level circuit models (wave digital filter
 
 ## Missing instruments, even within the methods we have
 
-- **Electric pianos and clavinets with a physical flavour** (the piano bank can already hold Rhodes and clavinet samples; modal tines would be a different approach).
+- **Electric pianos and clavinets:** built as PhysMod (waveguide piano and clavinet, resonator-bank Wurlitzer and Rhodes). What is left is a hardware listen and voicing by ear.
 - **Supersaw / unison leads:** seven detuned saws per voice; PolyBLEP makes it practical, the cost is per saw.
-- **Sample-based drums:** an 808 is synthesized here; kits of recorded hits need the sampling machinery of chapter 7 with short samples.
 - **Modulation matrix and patching:** a reusable table of sources (LFOs, envelopes, velocity) and destinations, which is the difference between a synth with a fixed layout and Reaktor-style freedom.
 - **Arpeggiator, chord memory and a shared step sequencer** on the melodic instruments; the drum and bass sequencers exist but are instrument-specific.
 - **Effects:** a stereo delay with tape-style modulated feedback, phaser, flanger, bit-crusher, a compressor, a 3-band EQ.
 - **Multi-timbral operation:** the tower runs one instrument at a time. Two or three light engines (a bass, a pad and a drum kit) on one Pico 2 would be a useful stretch, with the CPU governor sharing the budget.
-- **Voices and noises:** choir (formants, chapter 10) and an LPC speech-chip sampler (chapter 11) are built; text-to-speech, consonants and sound effects are not.
+- **Voices and noises:** choir (formants, chapter 11) and an LPC speech-chip sampler (chapter 12) are built; a sustained vowel mode for the Furby, text-to-speech, consonants and sound effects are not.
 
 ## A suggested order
 
-1.  **Karplus-Strong string instrument** (a few hours; the quickest thing that sounds new).
-2.  **Modal mallets and electric piano.**
-3.  **Wavetable synth** reusing the synth's filter, envelopes and effects.
-4.  **Shared modulation matrix + arpeggiator** back-ported to the existing synths.
-5.  **Vocoder / formant** using the filter bank approach.
-6.  **Granular sampler** with samples in flash.
+1. **Modal mallets, vibraphone and bells** (PhysMod's electric pianos already use the resonator bank; this adds inharmonic bars and plates).
+2. **Wind and brass** on the waveguide engine.
+3. **Wavetable synth** reusing the synth's filter, envelopes and effects.
+4. **Shared modulation matrix + arpeggiator** back-ported to the existing synths.
+5. **Vocoder** on the choir's filter bank, once there is an audio input (an ADC microphone or an I²S codec).
+6. **Granular sampler** with samples in flash.
 
 # Reading list and glossary
 
@@ -712,8 +858,8 @@ Zero-delay-feedback filters, component-level circuit models (wave digital filter
 - K. Karplus and A. Strong, *Digital Synthesis of Plucked-String and Drum Timbres*, Computer Music Journal 1983.
 - M. Schroeder, *Natural Sounding Artificial Reverberation*, JAES 1962.
 - T. Stilson and J. Smith, *Alias-free digital synthesis of classic analog waveforms*, ICMC 1996. V. Välimäki and A. Huovilainen on antialiased oscillators and the nonlinear ladder (2004 to 2007).
-- V. Zavalishin, *The Art of VA Filter Design* (free online): zero-delay-feedback filters.
-- J. O. Smith, *Physical Audio Signal Processing* (free online): waveguides, modes, delay lines.
+- V. Zavalishin, *The Art of VA Filter Design*  (free online): zero-delay-feedback filters.
+- J. O. Smith, *Physical Audio Signal Processing*  (free online): waveguides, modes, delay lines.
 - C. Roads, *Microsound*: granular synthesis. W. Pirkle, *Designing Software Synthesizer Plug-Ins in C++*.
 - The open-source **msfa** (Music Synthesizer for Android), the source of the DX7 algorithm layout used here.
 
@@ -734,11 +880,17 @@ In FM: the operator you hear / the one that shifts another's phase.
 Control rate  
 The slower rate at which envelopes and LFOs are updated, interpolated in between.
 
+Gated reverb  
+A dense reverb cut off by a gate after a hold time, so the tail ends abruptly.
+
 Footage  
 Organ pitch names, 8′ = the written pitch, 4′ an octave higher.
 
 Ladder filter  
 Four cascaded one-pole low-pass stages with global feedback (Moog).
+
+Helmholtz motion  
+The stick-slip cycle of a bowed string, one slip per period.
 
 PIO  
 The RP2350's programmable I/O blocks; here they generate I²S and the USB host signals.
@@ -751,6 +903,9 @@ A single-producer, single-consumer queue that needs no lock.
 
 TPT / ZDF  
 Topology-preserving transform / zero-delay feedback: a way to solve a filter's feedback loop exactly inside one sample.
+
+Waveguide  
+Two delay lines carrying waves in opposite directions, with filters at the ends for the reflections.
 
 Velocity layer  
 A separate recording for a range of key-press speeds.
